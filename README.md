@@ -154,7 +154,22 @@ date,text,impressions,likes,replies,reposts
 .venv/bin/python -m pytest
 ```
 
-Unit tests for scoring, clustering, CSV parsing, mystats use fixtures; no network.
+Unit tests for scoring, clustering, CSV parsing, mystats, tui use fixtures; no network.
+
+## optional terminal ui
+
+plain text cli stays unchanged. launch the separate black and white tui with:
+```bash
+trendscout
+trendscout tui
+```
+
+or without installing:
+```bash
+PYTHONPATH=. python3 -m trendscout tui
+```
+
+tui keys: `j/k` move, `enter` brief, `o` open, `c` copy, `r` rescan, `:` command, `?` help, `q` quit. commands: `scan`, `ideas`, `stats`, `watch`, `report`, `import-x`, `topic`, `sources`, `theme`, `history`, `export`, `quit`, `mystats`, `digest`, `see-me`, `clear`, `help`. plain text without `:` scans that topic. no slash popup. dark default, light inverted. proof screenshots in `screenshots/`. see `FEATURES.md`.
 
 ## Known limitations
 

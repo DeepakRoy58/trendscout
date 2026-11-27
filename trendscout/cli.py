@@ -106,6 +106,15 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_tui(args: argparse.Namespace) -> int:
+    _load(args)
+    from .tui.app import TrendscoutApp
+
+    app = TrendscoutApp()
+    app.run()
+    return 0
+
+
 def cmd_digest(args: argparse.Namespace) -> int:
     cfg = _load(args)
     trends = scan_topic(args.topic, cfg, top_n=args.limit)
@@ -148,7 +157,10 @@ def cmd_watch(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="trendscout", description="Free personal trend scanner.")
     parser.add_argument("--config", help="Path to config.yaml")
-    sub = parser.add_subparsers(dest="command", required=True)
+    sub = parser.add_subparsers(dest="command", required=False)
+
+    tui = sub.add_parser("tui", help="Launch the optional terminal UI.")
+    tui.set_defaults(func=cmd_tui)
 
     scan = sub.add_parser("scan", help="Fetch enabled sources and print top trends.")
     scan.add_argument("topic")
@@ -199,6 +211,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command is None:
+        return cmd_tui(args)
     return int(args.func(args))
 
 
