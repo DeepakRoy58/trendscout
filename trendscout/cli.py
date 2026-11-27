@@ -9,8 +9,10 @@ from typing import Any
 
 from .config import clear_config_cache, get_config, load_config, source_config
 from .db import init_db, list_x_posts, store_items
+from .ideas import format_ideas, generate_ideas
 from .models import ScoredItem
 from .mystats import compute_mystats, format_mystats
+from .report import write_report
 from .scoring import score_items
 from .sources.base import clear_skipped, note_skipped, skipped
 from .sources.registry import SOURCES
@@ -84,6 +86,53 @@ def cmd_mystats(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ideas(args: argparse.Namespace) -> int:
+    cfg = _load(args)
+    trends = scan_topic(args.topic, cfg, top_n=10)
+    ideas = generate_ideas(args.topic, trends, limit=5, use_llm=args.llm, config=cfg)
+    print(format_ideas(ideas))
+    return 0
+
+
+def cmd_report(args: argparse.Namespace) -> int:
+    cfg = _load(args)
+    trends = scan_topic(args.topic, cfg, top_n=args.limit)
+    posts = list_x_posts()
+    stats_markdown = format_mystats(compute_mystats(posts, top_n=5), top_n=5)
+    ideas = generate_ideas(args.topic, trends, limit=5, use_llm=args.llm, config=cfg)
+    path = write_report(args.topic, trends, stats_markdown, ideas)
+    print(f"wrote {path}")
+    return 0
+
+
+def cmd_watch(args: argparse.Namespace) -> int:
+    import time
+
+    cfg = _load(args)
+    last_scores: dict[tuple[str, str, str], float] = {}
+    seen: set[tuple[str, str, str]] = set()
+    every = max(1, int(args.every))
+    print(f'watching "{args.topic}" every {every}s; printing only new or rapidly rising items')
+    try:
+        while True:
+            trends = scan_topic(args.topic, cfg, top_n=args.limit)
+            for s in trends:
+                key = s.item.key()
+                current = float(s.trend_score)
+                previous = last_scores.get(key)
+                is_new = key not in seen
+                is_rising = previous is not None and current >= previous * args.rising_threshold and current > previous
+                if is_new or is_rising:
+                    kind = "new" if is_new else "rising"
+                    print(f"{kind}\t{s.item.source}\t{current:.3f}\t{s.item.url}\t{s.item.title}")
+                last_scores[key] = current
+                seen.add(key)
+            time.sleep(every)
+    except KeyboardInterrupt:
+        print("\nstopped watch")
+        return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="trendscout", description="Free personal trend scanner.")
     parser.add_argument("--config", help="Path to config.yaml")
@@ -101,6 +150,24 @@ def build_parser() -> argparse.ArgumentParser:
     mystats = sub.add_parser("mystats", help="Show stats for imported X posts.")
     mystats.add_argument("--top", type=int, default=5)
     mystats.set_defaults(func=cmd_mystats)
+
+    ideas = sub.add_parser("ideas", help="Output 5 post ideas in different angles.")
+    ideas.add_argument("topic")
+    ideas.add_argument("--llm", action="store_true", help="Optional LLM enhancement; default works with no LLM.")
+    ideas.set_defaults(func=cmd_ideas)
+
+    report = sub.add_parser("report", help="Write markdown report to reports/YYYY-MM-DD-topic.md.")
+    report.add_argument("topic")
+    report.add_argument("--limit", type=int, default=15)
+    report.add_argument("--llm", action="store_true")
+    report.set_defaults(func=cmd_report)
+
+    watch = sub.add_parser("watch", help="Re-scan on interval; print only new or rapidly rising items.")
+    watch.add_argument("topic")
+    watch.add_argument("--every", type=int, default=60)
+    watch.add_argument("--limit", type=int, default=15)
+    watch.add_argument("--rising-threshold", type=float, default=1.2)
+    watch.set_defaults(func=cmd_watch)
 
     return parser
 
