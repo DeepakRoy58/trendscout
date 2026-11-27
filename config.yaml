@@ -1,0 +1,66 @@
+cache_ttl_seconds: 900
+
+topics:
+  - name: AI
+    subreddits:
+      - MachineLearning
+      - LocalLLaMA
+      - artificial
+      - OpenAI
+    weight: 1.0
+  - name: startups
+    subreddits:
+      - startups
+      - SaaS
+      - Entrepreneur
+    weight: 1.0
+
+sources:
+  hn:
+    enabled: true
+    weight: 1.0
+  reddit:
+    enabled: true
+    weight: 0.9
+  bluesky:
+    enabled: true
+    weight: 0.8
+  google_trends:
+    enabled: true
+    weight: 0.7
+  wikipedia:
+    enabled: true
+    weight: 0.6
+
+scoring:
+  velocity: 0.45
+  recency: 0.30
+  cross_source: 0.25
+  recency_window_hours: 48
+  recency_half_life_hours: 24
+  cross_source_boost: 1.25
+  cluster_keyword_overlap: 0.35
+
+hn:
+  hits_per_page: 25
+
+reddit:
+  limit: 25
+
+bluesky:
+  limit: 25
+
+wikipedia:
+  max_articles: 10
+  lookback_days: 7
+
+google_trends:
+  timeframe: "now 7-d"
+  geo: ""
+
+llm:
+  enabled: false
+  provider: openai-compatible
+  base_url: ""
+  api_key_env: TRENDSCOUT_LLM_API_KEY
+  model: ""

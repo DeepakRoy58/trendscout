@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trendscout"
+version = "0.1.0"
+description = "Free personal trend scanner for a niche, with post ideas and your own X stats."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31.0",
+    "PyYAML>=6.0.0",
+]
+
+[project.optional-dependencies]
+google-trends = ["pytrends>=4.9.2"]
+dev = ["pytest>=7.4.0"]
+
+[project.scripts]
+trendscout = "trendscout.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["trendscout*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
