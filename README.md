@@ -10,6 +10,7 @@ Free, personal-use trend scanner. It costs **$0** to run. No paid services, no p
 - `report`: write `reports/YYYY-MM-DD-topic.md`.
 - `watch`: re-scan interval; print only new or rapidly rising.
 - `import-x`: import manually exported X analytics CSV.
+- `see-me`: live digest; classify topics; append exciting items to `see-me.md`.
 
 ## Sources
 
@@ -100,6 +101,7 @@ and set `llm.enabled: true` in `config.yaml`, or rely on `--llm`. Falls back to 
 .venv/bin/trendscout report "AI"
 .venv/bin/trendscout report "AI" --llm
 .venv/bin/trendscout watch "AI" --every 60
+.venv/bin/trendscout see-me "tech" --limit 15 --save see-me.md
 
 # or from repo root without installing script
 PYTHONPATH=. python3 -m trendscout scan "AI"
