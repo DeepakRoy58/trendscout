@@ -1,6 +1,8 @@
 .venv/
 .env
 data.db
+data.db-shm
+data.db-wal
 reports/
 __pycache__/
 *.py[cod]
