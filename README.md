@@ -1,31 +1,39 @@
 # trendscout
 
-Free, personal-use trend scanner. It costs **$0** to run. No paid services, no paid X API, no scraping of `x.com`/`twitter.com`, no private X endpoints, no headless browser on X, no Nitter/twikit. Only free public official APIs plus your own manually exported X analytics CSV.
+free personal trend scanner for developers and students. $0 to run. no paid apis, no scraping, no x.com/twitter.com access. only free public rss, official apis, and your manual x analytics csv.
 
-## What works
+## what works
 
-- `scan`: fetch enabled sources, print top 15 trends with source, score, link; skipped sources printed.
-- `ideas`: 5 post ideas in angles: hot take, thread, question, how-to, story; template-based by default; optional LLM flag.
-- `mystats`: from imported X CSV, show best posts by impressions and engagement rate, best posting hours UTC, best topics, best formats.
-- `report`: write `reports/YYYY-MM-DD-topic.md`.
-- `watch`: re-scan interval; print only new or rapidly rising.
-- `import-x`: import manually exported X analytics CSV.
-- `see-me`: live digest; classify topics; append exciting items to `see-me.md`.
+- `scan "topic"` — fetch live trends from rss/apis, ranked with score
+- `ideas "topic"` — 5 post angles: hot take, thread, question, how-to, story
+- `mystats` — best posts by impressions/engagement, best hours, topics, formats from x csv
+- `report "topic"` — markdown report to `reports/YYYY-MM-DD-topic.md`
+- `watch "topic" --every 60` — live re-scan, new/rising items only
+- `import-x path/to/export.csv` — import x analytics csv
+- `digest "topic"` — category-first student/dev digest, saves to `see-me.md`
+- `ask "phrase"` — natural language to category, then digest
+- `sources --test` — test every feed, show http code, latency, item count
+- `tui` — black/white terminal ui with category tabs, ledger, brief pane
 
-## Sources
+## sources (free, public, no keys required by default)
 
-| Source | Key | Notes |
+| source | type | notes |
 |---|---|---|
-| Hacker News | no key | Official Algolia API `https://hn.algolia.com/api/v1`; works with zero setup. |
-| Reddit | free OAuth script app | Official API only; skips if keys missing. |
-| Bluesky | free account + app password | Official AT Protocol `com.atproto.server.createSession` + `app.bsky.feed.searchPosts`; skips if credentials missing. |
-| Google Trends | no key | `pytrends`; unofficial; optional extra; wrapped; backs off on 429; skips on failure. |
-| Wikipedia | no key | Official Wikipedia REST search + Wikimedia Pageviews API; spiking articles. |
-| Your X analytics | manual CSV | `import-x`; no paid X API; no scraping. |
+| medium | rss tags | `medium.com/feed/tag/{tag}`, multiple tags per category |
+| substack | rss feeds | bytebytego, pragmatic engineer, sebastian raschka, etc. |
+| reddit | rss subs | algorithms, leetcode, compsci, learnprogramming, etc. (no oauth needed) |
+| dev.to | api | `dev.to/api/articles?tag={tag}&top=7`, free, no key |
+| freecodecamp | rss | `freecodecamp.org/news/rss/` |
+| stack exchange | api | `api.stackexchange.com/2.3/questions`, free, no key for light use |
+| github search | api | `api.github.com/search/repositories`, topics like dsa, interview-prep |
+| codeforces | api | `codeforces.com/api/recentActions`, contest list |
+| lobsters | rss tags | algorithms, compsci, security, devtools, etc. |
+| engineering blogs | rss | cloudflare, netflix, uber, stripe engineering feeds |
+| your x analytics | manual csv | `import-x` exports from x analytics |
 
-## Install
+no hacker news, no bluesky, no google trends, no wikipedia, no paid x api, no scraping.
 
-Python 3.11+.
+## install
 
 ```bash
 cd trendscout
@@ -33,30 +41,25 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e ".[dev]"
 ```
 
-Optional Google Trends:
-
+optional google trends (pytrends, unofficial, may rate limit):
 ```bash
 .venv/bin/python -m pip install -e ".[dev,google-trends]"
 ```
 
-Optional no paid LLM enhancement uses an OpenAI-compatible endpoint; default needs no LLM.
-
-## Secrets
+## secrets
 
 ```bash
 cp .env.example .env
 ```
 
-Never commit `.env`. Keys are read from environment or local `.env` inside `trendscout`. Nothing secret is printed or cached.
+never commit `.env`. keys from env or local `.env` only. nothing secret printed or cached.
 
-### Reddit optional free keys
+### reddit optional (free oauth script app)
 
-1. Create a free account.
-2. Create a script app at `https://www.reddit.com/prefs/apps`.
-3. Redirect URI can be `http://localhost:8080`; it is not used by this read-only tool.
-4. Set:
-
-```bash
+1. create free reddit account
+2. create script app at `reddit.com/prefs/apps`
+3. set in `.env`:
+```
 REDDIT_CLIENT_ID=
 REDDIT_CLIENT_SECRET=
 REDDIT_USERNAME=
@@ -64,119 +67,138 @@ REDDIT_PASSWORD=
 REDDIT_USER_AGENT=trendscout/0.1 (personal use)
 ```
 
-### Bluesky optional free keys
+without keys, reddit skips gracefully (shows × in sources panel with reason).
 
-1. Create a free Bluesky account.
-2. Create an app password at `https://bsky.app/settings/app-passwords`; do not use your main password.
-3. Set:
-
-```bash
-BSKY_IDENTIFIER=you.bsky.social
-BSKY_APP_PASSWORD=
-BSKY_SERVICE=https://bsky.social
-```
-
-### Optional LLM
-
-No LLM is needed. With `trendscout ideas "topic" --llm`, use a free tier or local model:
-
-```bash
-TRENDSCOUT_LLM_BASE_URL=http://localhost:11434/v1
-TRENDSCOUT_LLM_MODEL=llama3.1
-TRENDSCOUT_LLM_API_KEY=
-```
-
-and set `llm.enabled: true` in `config.yaml`, or rely on `--llm`. Falls back to templates on error.
-
-## Commands
+## commands
 
 ```bash
 # installed script
-.venv/bin/trendscout scan "AI"
-.venv/bin/trendscout scan "AI" --limit 15
-.venv/bin/trendscout ideas "AI"
-.venv/bin/trendscout ideas "AI" --llm
+.venv/bin/trendscout scan "dsa"
+.venv/bin/trendscout scan "system design"
+.venv/bin/trendscout ideas "dsa"
 .venv/bin/trendscout import-x path/to/export.csv
 .venv/bin/trendscout mystats
-.venv/bin/trendscout report "AI"
-.venv/bin/trendscout report "AI" --llm
-.venv/bin/trendscout watch "AI" --every 60
-.venv/bin/trendscout see-me "tech" --limit 15 --save see-me.md
+.venv/bin/trendscout report "system design"
+.venv/bin/trendscout watch "dsa" --every 60
+.venv/bin/trendscout digest "system design" --save see-me.md
+.venv/bin/trendscout ask "what's trending in system design"
+.venv/bin/trendscout sources --test
+.venv/bin/trendscout tui
 
 # or from repo root without installing script
-PYTHONPATH=. python3 -m trendscout scan "AI"
+PYTHONPATH=. python3 -m trendscout scan "dsa"
 ```
 
-Optional `--config path/to/config.yaml`.
+optional `--config path/to/config.yaml`.
 
-## X analytics CSV
+## categories (defined in config/categories.yaml)
 
-Export CSV manually from X analytics. No connected app needed. Column names vary; parser is flexible.
+- dsa — data structures, algorithms, leetcode, dp, graphs, interview prep
+- system design — scalability, load balancer, caching, sharding, cap, queues
+- databases — sql, postgres, indexes, transactions, normalization, query plans
+- competitive — codeforces, atcoder, codechef, leetcode, contest, editorial
+- ai — ml, deep learning, transformers, llm, fine-tuning, rag, embeddings
+- devtools — cli, linter, ci/cd, debugging, vim, neovim, vscode, github
+- security — appsec, cve, exploit, auth, encryption, xss, csrf, zero trust
+- cloud — k8s, docker, serverless, aws, terraform, sre, ci/cd, gitops
+- backend — api, rest, graphql, grpc, microservices, caching, auth, caching
+- frontend — react, vue, svelte, css, html, js/ts, nextjs, performance
+- web — full stack, webdev, html, css, js/ts, api, auth, routing
+- os — linux, kernel, scheduling, memory, file systems, posix
+- networking — tcp, udp, dns, http, tls, routing, grpc, quic, load balancer
+- cs fundamentals — discrete math, automata, computability, compilers, type systems
+- git — github, gitlab, branching, rebase, pr, monorepo, conventional commits
+- career — internship, resume, interview, leetcode, roadmap, faang, for students
 
-Recognized aliases include:
+categories are config-driven in `config/categories.yaml`. each has 30+ keywords, exclude words, and per-category source lists (rss feeds, api endpoints, subreddits, etc.).
 
-- date/time: `date`, `time`, `timestamp`, `created_at`, `posted at`, `post date`
-- text: `text`, `tweet`, `content`, `post`, `body`, `full text`
-- impressions: `impressions`, `views`, `view count`, `tweet impressions`
-- engagements: `engagements`, `total engagements`, `interactions`
-- likes: `likes`, `favorites`, `like count`
-- replies: `replies`, `reply count`
-- reposts: `reposts`, `retweets`, `retweet count`, `shares`
-- topic: `topic`, `topics`, `tags`, `hashtags`, `category`
-- format: `format`, `type`, `post type`, `tweet type`
+## tui (optional terminal ui)
 
-Simple manual CSV also works:
+black/white ledger layout, category tabs, ledger with heat/sparklines/arrows, brief pane with post angles.
 
+```bash
+.venv/bin/trendscout tui
+```
+
+keys: `j/k` move, `enter` brief, `o` open link, `c` copy angle, `r` rescan, `:` command, `?` help, `q` quit, `shift+tab` cycle modes.
+
+categories as tabs: `all`, `dsa`, `system design`, `databases`, `competitive`, `ai`, `devtools`, `security`, `cloud`, `career`, etc.
+
+plain text in command line → maps to category by lexicon. no raw keyword search. `:scan dsa`, `:ideas`, `:stats`, `:watch`, `:report`, `:import-x`, `:topic dsa`, `:sources`, `:theme`, `:history`, `:export`, `:digest`, `:help`, `:quit`.
+
+no slash popup, no centered logo. one persistent screen. responsive down to 70x24.
+
+## x analytics csv
+
+export manually from x analytics. column names flexible.
+
+recognized aliases:
+- date/time: date, time, timestamp, created_at, posted at, post date
+- text: text, tweet, content, post, body, full text
+- impressions: impressions, views, view count, tweet impressions
+- engagements: engagements, total engagements, interactions
+- likes: likes, favorites, like count
+- replies: replies, reply count
+- reposts: reposts, retweets, retweet count, shares
+- topic: topic, topics, tags, hashtags, category
+- format: format, type, post type, tweet type
+
+simple manual csv works:
 ```csv
 date,text,impressions,likes,replies,reposts
 2024-01-01,hello world,100,5,2,1
 ```
 
-`engagements` falls back to likes+replies+reposts. Engagement rate = engagements / impressions. Hour grouping uses UTC when timestamps include timezone; otherwise parsed as UTC. `reports/` and `data.db*` are gitignored.
+`engagements` falls back to likes+replies+reposts. engagement rate = engagements / impressions. hour grouping uses utc. `reports/` and `data.db*` gitignored.
 
-## Config
+## config
 
-`config.yaml`: `cache_ttl_seconds`, `topics` with `name`, `subreddits`, `weight`, `sources.*.enabled`, `sources.*.weight`, `scoring`, `hn`, `reddit`, `bluesky`, `wikipedia`, `google_trends`, `llm`. See comments in `SETUP_TODO.md`.
+`config.yaml`: `cache_ttl_seconds` (default 900), `tui_use_digest` (default false), `topics`, `sources.*.enabled`, `sources.*.weight`, `scoring` weights.
 
-## Scoring
+`config/categories.yaml`: all categories with keywords, exclude words, per-category source lists.
 
-- Normalize raw scores 0-1 within each source.
-- Trend = weighted blend: `velocity` 0.45 + `recency` 0.30 + `cross_source` 0.25.
-- Velocity = score growth per hour using stored SQLite history; no history falls back to normalized source score; negative growth clamped.
-- Recency decays over 48h; half-life dampening.
-- Cross-source keyword-overlap clustering; 2+ sources boost.
-- Source weights multiply final score.
-- Cache in `data.db`, default TTL 900s.
+## scoring
 
-## Tests
+- normalize raw scores 0-1 per source
+- trend = velocity 0.45 + recency 0.30 + cross_source 0.25
+- velocity = score growth/hour from sqlite history; fallback to normalized score
+- recency decays over 48h with half-life dampening
+- cross-source keyword overlap boost (2+ sources)
+- source weights multiply final score
+- cache in `data.db`, ttl 900s default
+- dedupe near-identical titles; 7-day seen penalty
+
+## digest mode
+
+`digest "category"` runs category-first:
+1. fetch only that category's sources
+2. filter every item through category lexicon
+3. items matching no category dropped (no "other")
+4. google trends, wikipedia, hacker news excluded from digest
+5. per-category output: top 3 items with title, link, source, why trending, post angle
+6. rising topics (3-5 phrases in multiple items) + content gaps
+7. content gap ideas: questions with high comments/low upvotes, hot on reddit/hn but not medium/substack yet
+8. mark items "news" or "evergreen" (evergreen good for threads/guides)
+9. `--save see-me.md` appends only items above threshold, grouped by category with date, source, title, link, score, category, why, post angle
+
+## tests
 
 ```bash
 .venv/bin/python -m pytest
 ```
 
-Unit tests for scoring, clustering, CSV parsing, mystats, tui use fixtures; no network.
+41 tests: scoring, clustering, csv parsing, mystats, tui, category lexicon, digest history. fixtures only, no network.
 
-## optional terminal ui
+## known limitations
 
-plain text cli stays unchanged. launch the separate black and white tui with:
-```bash
-trendscout
-trendscout tui
-```
-
-or without installing:
-```bash
-PYTHONPATH=. python3 -m trendscout tui
-```
-
-tui keys: `j/k` move, `enter` brief, `o` open, `c` copy, `r` rescan, `:` command, `?` help, `q` quit. commands: `scan`, `ideas`, `stats`, `watch`, `report`, `import-x`, `topic`, `sources`, `theme`, `history`, `export`, `quit`, `mystats`, `digest`, `see-me`, `clear`, `help`. plain text without `:` scans that topic. no slash popup. dark default, light inverted. proof screenshots in `screenshots/`. see `FEATURES.md`.
-
-## Known limitations
-
-- Google Trends via pytrends is unofficial; can be rate-limited; no key but no guarantee; optional.
-- Reddit/Bluesky skip without free credentials.
-- Wikipedia Pageviews has reporting lag; spikes are approximate.
-- Cross-source matching is simple keyword overlap; not semantic.
-- X stats are only as good as manual CSV; no paid API; no scraping.
-- LLM enhancement is optional and not verified; templates are default.
-- HN Algolia search relevance is not guaranteed.
+- medium tag feeds can return off-topic posts; excluded keywords help
+- reddit rss may 403/429; backs off, continues without it
+- substack bytebytego is system design, not dsa; category sources configured
+- github search unauthenticated limited to 10 req/min
+- stack exchange api light use free, no key
+- no hacker news, no bluesky, no google trends, no wikipedia in digest
+- reddit skips without oauth keys (shows reason in sources panel)
+- x stats only from manual csv export; no paid api
+- llm enhancement optional, not verified; templates default
+- cross-source matching is keyword overlap, not semantic
+- tui defaults to fast mode (`tui_use_digest: false`); set true in config.yaml for digest mode
