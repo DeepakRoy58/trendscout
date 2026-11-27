@@ -7,9 +7,10 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from .config import clear_config_cache, get_config, load_config, source_config
+from .category import map_category, no_category_message
+from .config import PROJECT_ROOT, clear_config_cache, get_config, load_config, source_config
 from .db import init_db, list_x_posts, store_items
-from .digest import append_see_me, digest_items, render_see_me
+from .digest import append_see_me, digest_items, render_see_me, run_digest
 from .ideas import format_ideas, generate_ideas
 from .models import ScoredItem
 from .mystats import compute_mystats, format_mystats
@@ -17,6 +18,7 @@ from .report import write_report
 from .scoring import score_items
 from .sources.base import clear_skipped, note_skipped, skipped
 from .sources.registry import SOURCES
+from .digest_sources import test_sources, write_dead_sources
 from .textutil import slugify
 from .x_csv import import_x_csv
 
@@ -116,13 +118,45 @@ def cmd_tui(args: argparse.Namespace) -> int:
 
 
 def cmd_digest(args: argparse.Namespace) -> int:
-    cfg = _load(args)
-    trends = scan_topic(args.topic, cfg, top_n=args.limit)
+    _load(args)
+    topic = args.topic
+    if topic:
+        if map_category(topic) is None:
+            print(no_category_message())
+            return 0
+    trends = run_digest(topic or None, threshold=args.threshold)
     entries = digest_items(trends)
-    markdown = render_see_me(entries, args.topic)
+    markdown = render_see_me(entries, topic or "all", threshold=args.threshold)
     print(markdown)
     if args.save:
         append_see_me(Path(args.save), markdown)
+    return 0
+
+
+def cmd_ask(args: argparse.Namespace) -> int:
+    _load(args)
+    category = map_category(args.phrase)
+    if category is None:
+        print(no_category_message())
+        return 0
+    trends = run_digest(category.name, threshold=args.threshold)
+    entries = digest_items(trends)
+    markdown = render_see_me(entries, category.name, threshold=args.threshold)
+    print(markdown)
+    if args.save:
+        append_see_me(Path(args.save), markdown)
+    return 0
+
+
+def cmd_sources(args: argparse.Namespace) -> int:
+    _load(args)
+    if args.test:
+        statuses = test_sources()
+        for status in statuses:
+            print(f"{status.label()} http={status.http_code} items={status.item_count} latency={status.latency_ms}ms")
+        write_dead_sources(PROJECT_ROOT / "SETUP_TODO.md", statuses)
+        return 0
+    print("digest sources: reddit rss, medium, substack, dev.to, freecodecamp, stackexchange, github, hn, codeforces, lobsters, engineering blogs")
     return 0
 
 
@@ -186,16 +220,26 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--llm", action="store_true")
     report.set_defaults(func=cmd_report)
 
-    digest = sub.add_parser("digest", help="Classify live trends and save exciting items.")
-    digest.add_argument("topic", nargs="?", default="tech")
-    digest.add_argument("--limit", type=int, default=15)
-    digest.add_argument("--save", default="see-me.md")
+    digest = sub.add_parser("digest", help="Category-first student/dev digest.")
+    digest.add_argument("topic", nargs="?", default=None)
+    digest.add_argument("--save", default=None)
+    digest.add_argument("--threshold", type=float, default=0.25)
     digest.set_defaults(func=cmd_digest)
 
+    ask = sub.add_parser("ask", help="Map natural phrase to category and digest it.")
+    ask.add_argument("phrase")
+    ask.add_argument("--save", default=None)
+    ask.add_argument("--threshold", type=float, default=0.25)
+    ask.set_defaults(func=cmd_ask)
+
+    sources = sub.add_parser("sources", help="Show or test digest sources.")
+    sources.add_argument("--test", action="store_true")
+    sources.set_defaults(func=cmd_sources)
+
     see_me = sub.add_parser("see-me", help="Alias for digest; save exciting items to see-me.md.")
-    see_me.add_argument("topic", nargs="?", default="tech")
-    see_me.add_argument("--limit", type=int, default=15)
+    see_me.add_argument("topic", nargs="?", default=None)
     see_me.add_argument("--save", default="see-me.md")
+    see_me.add_argument("--threshold", type=float, default=0.25)
     see_me.set_defaults(func=cmd_digest)
 
     watch = sub.add_parser("watch", help="Re-scan on interval; print only new or rapidly rising items.")

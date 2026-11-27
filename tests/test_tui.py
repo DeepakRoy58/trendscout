@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from trendscout.config import PROJECT_ROOT
-from trendscout.tui.app import Trend, TrendScout
+from trendscout.tui.app import Trend, TrendScout, send_command
 
 def make_trend() -> Trend:
     return Trend("system design database", 4, [0, 1, 2, 3, 4, 5], "up", {"hn": "10"}, "today 12:00", "https://example.com", [("hot take", "x"), ("thread", "x"), ("question", "x"), ("how to", "x"), ("story", "x")])
@@ -48,3 +48,13 @@ async def test_screens():
         app.action_digest("tech")
         app.action_report("tech")
         app.action_import_x("missing.csv")
+
+@pytest.mark.asyncio
+async def test_typing_reddit_is_no_category_not_keyword_search():
+    app = TrendScout()
+    app.scan_worker = lambda: None  # type: ignore[method-assign]
+    async with app.run_test(size=(120, 32)) as pilot:
+        before = app.topic
+        send_command(app, "reddit")
+        await pilot.pause()
+        assert app.topic == before

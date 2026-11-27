@@ -12,10 +12,11 @@ from textual.app import App, ComposeResult
 from textual.containers import Horizontal, VerticalScroll
 from textual.widgets import DataTable, Input, Static
 
+from ..category import category_names, map_category, no_category_message
 from ..cli import scan_topic
 from ..config import PROJECT_ROOT, get_config
 from ..db import list_x_posts
-from ..digest import append_see_me, digest_items, render_see_me
+from ..digest import append_see_me, digest_items, render_see_me, run_digest
 from ..ideas import generate_ideas
 from ..mystats import compute_mystats, format_mystats
 from ..report import write_report
@@ -29,7 +30,7 @@ from .screens.stats import StatsScreen
 from .screens.watch import WatchScreen
 
 SPARK = "▁▂▃▄▅▆▇█"
-ARROW = {"up": "↗", "flat": "→", "down": "↘"}
+ARROW = {"up": "↗", "flat": "→", "down": "↘", "new": "new"}
 
 @dataclass
 class Trend:
@@ -41,25 +42,43 @@ class Trend:
     first_seen: str
     url: str = ""
     angles: list[tuple[str, str]] = field(default_factory=list)
-
+    category: str = ""
+    level: str = "intermediate"
+    make: str = ""
+    gap: bool = False
 
 def load_trends(topic: str) -> list[Trend]:
-    trends = scan_topic(topic, get_config(), top_n=15)
+    if topic.strip().lower() == "all":
+        trends = run_digest(None)
+    else:
+        category = map_category(topic)
+        if category is None:
+            return []
+        trends = run_digest(category.name)
+    rows = digest_items(trends)
     out: list[Trend] = []
-    for s in trends:
-        spark = [
-            max(0, min(7, int(round(s.source_score * 7)))),
-            max(0, min(7, int(round(s.velocity * 7)))),
-            max(0, min(7, int(round(s.recency * 7)))),
-            max(0, min(7, int(round(s.cross_source * 7)))),
-            max(0, min(7, int(round(s.source_weight * 7)))),
-            max(0, min(7, int(round(s.trend_score * 7)))),
-        ]
-        move = "up" if s.velocity >= 0.5 else "down" if s.velocity < 0.2 else "flat"
-        sources = {src: f"{s.item.score:.0f}" for src in (s.cluster_sources or [s.item.source])}
-        ideas = generate_ideas(topic, [s], limit=5)
-        angles = list(zip(["hot take", "thread", "question", "how to", "story"], ideas))
-        out.append(Trend(s.item.title, int(round(s.trend_score * 6)), spark, move, sources, s.item.created_at[:16], s.item.url, angles))
+    for e in rows:
+        if not e["category"] or e["category"].lower() == "other":
+            continue
+        angles = [("hot take", e["post_angle"]), ("thread", e["post_angle"]), ("question", e["post_angle"]), ("how to", e["post_angle"]), ("story", e["post_angle"])]
+        source_name = e["source"]
+        sources = {source_name: str(e["score"])}
+        out.append(
+            Trend(
+                title=e["title"],
+                heat=int(e["heat"]),
+                spark=list(e["spark"]),
+                move=e["move"],
+                sources=sources,
+                first_seen=str(e["date"])[:16],
+                url=e["url"],
+                angles=angles,
+                category=e["category"],
+                level=e.get("level", "intermediate"),
+                make=e.get("make", e.get("post_angle", "")),
+                gap=bool(e.get("gap", False)),
+            )
+        )
     return out
 
 
@@ -85,8 +104,7 @@ def send_command(app: "TrendScout", line: str) -> None:
         app.action_import_x(arg)
     elif cmd == "topic":
         if arg:
-            app.topic = arg
-            app.scan(app.topic)
+            app.scan(arg)
     elif cmd == "sources":
         app.action_sources()
     elif cmd == "history":
@@ -154,7 +172,7 @@ class TrendScout(App):
 
     def __init__(self) -> None:
         super().__init__()
-        self.topic = "ai agents"
+        self.topic = "all"
         self.trends: list[Trend] = []
         self.mode = "SCAN"
         self.show_angles = False
@@ -186,8 +204,16 @@ class TrendScout(App):
         self.call_after_refresh(self.render_all)
 
     def scan(self, topic: str) -> None:
-        self.topic = topic
-        self.history.append(f"scan {topic}")
+        phrase = topic.strip()
+        if phrase.lower() == "all":
+            self.topic = "all"
+        else:
+            category = map_category(phrase)
+            if category is None:
+                self.flash(no_category_message())
+                return
+            self.topic = category.name
+        self.history.append(f"scan {self.topic}")
         self.scan_worker()
 
     @work(exclusive=True, thread=True)
@@ -208,8 +234,6 @@ class TrendScout(App):
         self.render_all()
 
     def render_all(self) -> None:
-        if not self.trends:
-            return
         self.render_top()
         self.render_rail()
         self.render_ledger()
@@ -219,8 +243,10 @@ class TrendScout(App):
         t = Text()
         t.append(" TRENDSCOUT ", style="reverse bold")
         t.append("   ")
-        t.append(f" {self.topic} ", style="reverse")
-        t.append("   indie hacking   devtools   +", style="#8a8a8a")
+        tabs = ["all"] + category_names()
+        for tab in tabs:
+            style = "reverse" if tab.lower() == self.topic.lower() else "#8a8a8a"
+            t.append(f" {tab} ", style=style)
         self.query_one("#top", Static).update(t)
 
     def render_rail(self) -> None:
@@ -243,7 +269,10 @@ class TrendScout(App):
         room = max(16, self.query_one("#ledger-wrap").size.width - 28)
         for n, tr in enumerate(self.trends, 1):
             title = tr.title if len(tr.title) <= room else tr.title[: room - 1] + "…"
-            table.add_row(str(n), title, "█" * tr.heat + "░" * (6 - tr.heat), "".join(SPARK[v] for v in tr.spark), ARROW[tr.move])
+            tag = f"{tr.category} · {tr.level}"
+            spark = "".join(SPARK[v] for v in tr.spark) if tr.spark else "new"
+            arrow = ARROW.get(tr.move, "new")
+            table.add_row(str(n), title + "\n" + tag, "█" * tr.heat + "░" * (6 - tr.heat), spark, arrow)
         table.move_cursor(row=min(keep, len(self.trends) - 1))
 
     def current(self) -> Trend | None:
@@ -270,6 +299,10 @@ class TrendScout(App):
             for src, stat in tr.sources.items():
                 b.append(f"{src} · {stat}\n")
             b.append(f"\nfirst seen {tr.first_seen}\n", style="#8a8a8a")
+            b.append(f"\ncategory {tr.category} · level {tr.level}\n", style="#8a8a8a")
+            b.append(f"make this {tr.make}\n", style="bold")
+            if tr.gap:
+                b.append("gap write it first before mainstream coverage\n", style="#8a8a8a")
             b.append("\npress ", style="#8a8a8a")
             b.append(" i ", style="reverse")
             b.append(" for post angles", style="#8a8a8a")
@@ -387,7 +420,7 @@ class TrendScout(App):
     @work(exclusive=True, thread=True)
     def digest_worker(self, topic: str) -> None:
         try:
-            trends = scan_topic(topic, get_config(), top_n=15)
+            trends = run_digest(topic)
             markdown = render_see_me(digest_items(trends), topic)
             append_see_me(PROJECT_ROOT / "see-me.md", markdown)
             text = "saved see-me"

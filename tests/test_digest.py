@@ -17,7 +17,7 @@ def test_classify_categories():
     assert classify("System design for scalable distributed systems") == "system design"
     assert classify("DSA dynamic programming graph problem") == "dsa"
     assert classify("LLM agent inference") == "ai"
-    assert classify("random gardening") == "other"
+    assert classify("random gardening") is None
 
 
 def test_digest_and_append_see_me(tmp_path):

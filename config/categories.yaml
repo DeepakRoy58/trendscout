@@ -1,0 +1,756 @@
+categories:
+  - name: system design
+    keywords:
+      - system design
+      - system-design
+      - scalability
+      - scalable
+      - distributed systems
+      - load balancer
+      - load balancing
+      - caching
+      - cache
+      - sharding
+      - cap theorem
+      - consistent hashing
+      - message queue
+      - event driven
+      - microservices
+      - high availability
+      - fault tolerance
+      - latency
+      - throughput
+      - reliability
+      - architecture
+      - database design
+      - api design
+      - rate limiting
+      - observability
+      - replication
+      - consensus
+      - backpressure
+      - capacity planning
+      - realtime
+      - streaming
+    exclude:
+      - scalable enterprise
+      - database marketing
+    sources:
+      reddit_subs: [softwarearchitecture, systemdesign, ExperiencedDevs, softwareengineering, backend]
+      medium_tags: [system-design, distributed-systems, microservices, system-architecture, backend]
+      substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com, magazine.sebastianraschka.com]
+      devto_tags: [systemdesign, architecture, backend, scalability]
+      lobsters_tags: [distributed, architecture]
+      hn_query: system design
+      github_topics: [system-design, distributed-systems, scalability, backend]
+  - name: databases
+    keywords:
+      - database
+      - databases
+      - sql
+      - postgres
+      - postgresql
+      - mysql
+      - sqlite
+      - redis
+      - mongodb
+      - indexes
+      - indexing
+      - joins
+      - transactions
+      - normalization
+      - query plan
+      - query optimization
+      - acid
+      - base
+      - sharding
+      - replication
+      - schema
+      - data modeling
+      - data warehouse
+      - vector database
+      - elasticsearch
+      - cassandra
+      - snowflake
+      - dbt
+      - migration
+      - deadlock
+      - isolation
+      - concurrency control
+      - query tuning
+    exclude:
+      - database administrator job
+    sources:
+      reddit_subs: [Database, PostgreSQL, dataengineering, sql, learnprogramming, compsci]
+      medium_tags: [database, sql, postgresql, data-engineering, sql-tips]
+      substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
+      devto_tags: [sql, database, postgres, dataengineering]
+      lobsters_tags: [databases, sql]
+      hn_query: database
+      github_topics: [database, sql, postgres, sqlite]
+  - name: dsa
+    keywords:
+      - dsa
+      - data structures
+      - datastructures
+      - algorithms
+      - algorithm
+      - arrays
+      - linked list
+      - stack
+      - queue
+      - trees
+      - binary tree
+      - bst
+      - graphs
+      - graph
+      - dynamic programming
+      - dp
+      - recursion
+      - backtracking
+      - greedy
+      - sorting
+      - searching
+      - big o
+      - big-o
+      - complexity
+      - heap
+      - hash table
+      - trie
+      - segment tree
+      - fenwick
+      - topological sort
+      - shortest path
+      - dfs
+      - bfs
+      - two pointers
+      - sliding window
+    exclude:
+      - data structures job
+    sources:
+      reddit_subs: [algorithms, learnprogramming, compsci, leetcode, cscareerquestions, csMajors, competitiveprogramming]
+      medium_tags: [data-structures, algorithms, dynamic-programming, datastructures, algorithm]
+      substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
+      devto_tags: [datastructures, algorithms, leetcode, beginners]
+      lobsters_tags: [algorithms, compsci]
+      hn_query: data structures
+      github_topics: [data-structures, dsa, algorithms, roadmap, interview-prep]
+  - name: competitive
+    keywords:
+      - competitive programming
+      - codeforces
+      - atcoder
+      - codechef
+      - topcoder
+      - hackerrank
+      - leetcode
+      - contest
+      - contests
+      - editorial
+      - editorials
+      - icpc
+      - competitive
+      - cp
+      - olympiad
+      - problem solving
+      - segment tree
+      - bitmask
+      - modular arithmetic
+      - combinatorics
+      - number theory
+      - string algorithms
+      - flow
+      - dp
+      - dynamic programming
+      - rating
+      - rated
+      - practice
+      - cf
+      - cses
+      - kattis
+      - uva
+    exclude:
+      - leetcode job
+    sources:
+      reddit_subs: [codeforces, competitiveprogramming, leetcode, learnprogramming, algorithms]
+      medium_tags: [competitive-programming, algorithms, data-structures, leetcode, coding-interview]
+      substacks: [blog.bytebytego.com]
+      devto_tags: [algorithms, competitiveprogramming, leetcode]
+      lobsters_tags: [algorithms, compsci]
+      hn_query: competitive programming
+      github_topics: [competitive-programming, codeforces, dsa, interview-prep]
+      codeforces: true
+  - name: ai
+    keywords:
+      - ai
+      - artificial intelligence
+      - machine learning
+      - ml
+      - deep learning
+      - neural network
+      - neural net
+      - transformer
+      - transformers
+      - llm
+      - llms
+      - fine tuning
+      - fine-tuning
+      - prompt engineering
+      - embeddings
+      - rag
+      - retrieval
+      - diffusion
+      - generative ai
+      - genai
+      - nlp
+      - computer vision
+      - reinforcement learning
+      - model
+      - models
+      - training
+      - inference
+      - pytorch
+      - tensorflow
+      - jax
+      - scikit learn
+      - hugging face
+      - openai
+      - anthropic
+      - mcp
+      - agent
+      - agents
+    exclude:
+      - ai job
+    sources:
+      reddit_subs: [MachineLearning, LocalLLaMA, learnmachinelearning, artificial, deeplearning, LanguageTechnology]
+      medium_tags: [machine-learning, artificial-intelligence, deep-learning, llm, transformers, nlp]
+      substacks: [magazine.sebastianraschka.com, blog.bytebytego.com, newsletter.pragmaticengineer.com]
+      devto_tags: [machinelearning, ai, artificialintelligence, llm, python]
+      lobsters_tags: [ai, ml]
+      hn_query: machine learning
+      github_topics: [machine-learning, artificial-intelligence, llm, transformers, ai]
+  - name: devtools
+    keywords:
+      - devtools
+      - developer tools
+      - cli
+      - command line
+      - sdk
+      - api
+      - linter
+      - formatter
+      - testing
+      - unit tests
+      - ci cd
+      - ci/cd
+      - debugger
+      - profiler
+      - observability
+      - logging
+      - open source
+      - package manager
+      - terminal
+      - ide
+      - editor
+      - vim
+      - neovim
+      - vscode
+      - github
+      - git
+      - automation
+      - productivity
+      - code review
+      - bundler
+      - build system
+      - container
+      - docker
+      - kubernetes
+      - helm
+    exclude:
+      - developer job
+    sources:
+      reddit_subs: [programming, devops, webdev, commandline, neovim, vim, github, vscode, selfhosted]
+      medium_tags: [devtools, developer-tools, productivity, programming, automation]
+      substacks: [newsletter.pragmaticengineer.com, blog.bytebytego.com]
+      devto_tags: [devtools, productivity, tooling, webdev, programming]
+      lobsters_tags: [devtools, vim, linux]
+      hn_query: developer tools
+      github_topics: [devtools, cli, developer-tools, productivity, automation]
+  - name: security
+    keywords:
+      - security
+      - cybersecurity
+      - appsec
+      - application security
+      - vulnerability
+      - vulnerabilities
+      - cve
+      - exploit
+      - malware
+      - phishing
+      - authentication
+      - auth
+      - authorization
+      - oauth
+      - oidc
+      - encryption
+      - cryptography
+      - tls
+      - ssl
+      - xss
+      - csrf
+      - ssrf
+      - sql injection
+      - rce
+      - zero trust
+      - soc
+      - siem
+      - incident response
+      - pentest
+      - reverse engineering
+      - malware analysis
+      - secure coding
+      - bug bounty
+    exclude:
+      - security job
+    sources:
+      reddit_subs: [netsec, cybersecurity, netsecstudents, AskNetsec, security, websec]
+      medium_tags: [cybersecurity, security, appsec, infosec, hacking]
+      substacks: [newsletter.pragmaticengineer.com]
+      devto_tags: [security, cybersecurity, appsec, javascript, webdev]
+      lobsters_tags: [security, privacy]
+      hn_query: security
+      github_topics: [security, cybersecurity, appsec, hacking]
+  - name: cloud
+    keywords:
+      - cloud
+      - devops
+      - kubernetes
+      - k8s
+      - docker
+      - containers
+      - serverless
+      - aws
+      - azure
+      - gcp
+      - terraform
+      - infrastructure as code
+      - ci cd
+      - ci/cd
+      - sre
+      - observability
+      - prometheus
+      - grafana
+      - monitoring
+      - deployment
+      - orchestration
+      - microservices
+      - service mesh
+      - load balancer
+      - cloud native
+      - platform engineering
+      - reliability engineering
+      - incident
+      - oncall
+      - on call
+      - cost optimization
+      - finops
+      - gitops
+    exclude:
+      - cloud job
+    sources:
+      reddit_subs: [devops, kubernetes, aws, sysadmin, sre, CloudComputing, selfhosted]
+      medium_tags: [devops, kubernetes, cloud, aws, sre, infrastructure]
+      substacks: [blog.cloudflare.com, newsletter.pragmaticengineer.com]
+      devto_tags: [devops, kubernetes, cloud, aws, docker, terraform]
+      lobsters_tags: [devops, linux, security]
+      hn_query: kubernetes
+      github_topics: [kubernetes, devops, terraform, cloud-native, sre]
+  - name: backend
+    keywords:
+      - backend
+      - server side
+      - api
+      - rest
+      - graphql
+      - grpc
+      - microservices
+      - authentication
+      - authorization
+      - caching
+      - queue
+      - worker
+      - async
+      - websocket
+      - database
+      - sql
+      - nosql
+      - scalability
+      - latency
+      - concurrency
+      - rate limiting
+      - idempotency
+      - transactions
+      - server
+      - fastapi
+      - django
+      - flask
+      - express
+      - node
+      - spring
+      - rails
+      - golang
+      - rust
+    exclude:
+      - backend job
+    sources:
+      reddit_subs: [backend, webdev, programming, node, django, Flask, golang, rust]
+      medium_tags: [backend, api, web-development, programming, nodejs, python]
+      substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
+      devto_tags: [backend, api, webdev, python, node]
+      lobsters_tags: [web, programming]
+      hn_query: backend
+      github_topics: [backend, api, rest, graphql, microservices]
+  - name: frontend
+    keywords:
+      - frontend
+      - front end
+      - react
+      - vue
+      - svelte
+      - angular
+      - css
+      - html
+      - javascript
+      - typescript
+      - web development
+      - webdev
+      - accessibility
+      - responsive
+      - tailwind
+      - nextjs
+      - remix
+      - vite
+      - webpack
+      - bundler
+      - component
+      - ui
+      - ux
+      - dom
+      - browser
+      - performance
+      - hydration
+      - state management
+      - testing library
+      - storybook
+      - web components
+      - shadow dom
+    exclude:
+      - frontend job
+    sources:
+      reddit_subs: [webdev, Frontend, javascript, reactjs, vuejs, sveltejs, css, learnprogramming]
+      medium_tags: [web-development, javascript, react, css, frontend, ux]
+      substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
+      devto_tags: [webdev, javascript, react, css, frontend, typescript]
+      lobsters_tags: [web, javascript, css]
+      hn_query: frontend
+      github_topics: [frontend, react, javascript, typescript, css]
+  - name: web
+    keywords:
+      - web
+      - web development
+      - webdev
+      - full stack
+      - fullstack
+      - backend
+      - frontend
+      - api
+      - react
+      - node
+      - html
+      - css
+      - javascript
+      - typescript
+      - web server
+      - web app
+      - web application
+      - rest
+      - graphql
+      - authentication
+      - routing
+      - forms
+      - accessibility
+      - seo
+      - performance
+      - browser
+      - mobile web
+    exclude:
+      - web job
+    sources:
+      reddit_subs: [webdev, programming, Frontend, backend, learnprogramming, javascript]
+      medium_tags: [web-development, javascript, webdev, programming, api]
+      substacks: [blog.bytebytego.com]
+      devto_tags: [webdev, javascript, beginners, typescript, react]
+      lobsters_tags: [web]
+      hn_query: web
+      github_topics: [web, webdev, frontend, backend]
+  - name: os
+    keywords:
+      - operating system
+      - os
+      - kernel
+      - linux
+      - unix
+      - windows
+      - macos
+      - process
+      - scheduling
+      - memory management
+      - virtual memory
+      - paging
+      - semaphore
+      - mutex
+      - deadlock
+      - file system
+      - threads
+      - processes
+      - system calls
+      - bootloader
+      - shell
+      - posix
+      - namespace
+      - cgroup
+      - scheduling
+      - race condition
+    exclude:
+      - os job
+    sources:
+      reddit_subs: [osdev, linux, linuxquestions, CompSci, learnprogramming, programming]
+      medium_tags: [linux, operating-system, kernel, programming, computer-science]
+      substacks: [blog.cloudflare.com]
+      devto_tags: [linux, unix, kernel, programming]
+      lobsters_tags: [linux, osdev, security]
+      hn_query: linux kernel
+      github_topics: [osdev, linux, kernel, operating-system]
+  - name: networking
+    keywords:
+      - networking
+      - network
+      - tcp
+      - udp
+      - ip
+      - ipv4
+      - ipv6
+      - dns
+      - http
+      - https
+      - tls
+      - ssl
+      - routing
+      - switching
+      - subnet
+      - cidr
+      - packet
+      - socket
+      - websocket
+      - latency
+      - bandwidth
+      - proxy
+      - load balancer
+      - firewall
+      - vpn
+      - grpc
+      - quic
+      - congestion
+      - bgp
+      - osi
+      - tcp ip
+    exclude:
+      - networking job
+    sources:
+      reddit_subs: [networking, sysadmin, homelab, CompSci, learnprogramming, webdev]
+      medium_tags: [networking, http, tcp, web-development, cloud]
+      substacks: [blog.cloudflare.com, newsletter.pragmaticengineer.com]
+      devto_tags: [networking, webdev, cloud, linux]
+      lobsters_tags: [networking, security, web]
+      hn_query: networking
+      github_topics: [networking, tcp, http, proxy, load-balancer]
+  - name: cs fundamentals
+    keywords:
+      - computer science
+      - cs fundamentals
+      - discrete math
+      - discrete mathematics
+      - logic
+      - automata
+      - finite automata
+      - regular language
+      - context free grammar
+      - turing machine
+      - computability
+      - complexity theory
+      - algorithms
+      - data structures
+      - computer architecture
+      - assembly
+      - boolean algebra
+      - set theory
+      - graph theory
+      - number theory
+      - probability
+      - statistics
+      - linear algebra
+      - information theory
+      - formal methods
+      - compiler
+      - parsing
+      - lexer
+      - interpreter
+      - type system
+      - functional programming
+    exclude:
+      - computer science job
+    sources:
+      reddit_subs: [compsci, learnprogramming, CompSci, cscareerquestions, algorithms]
+      medium_tags: [computer-science, programming, algorithms, compilers, formal-methods]
+      substacks: [blog.bytebytego.com]
+      devto_tags: [computerscience, programming, algorithms, compilers]
+      lobsters_tags: [compsci, formalmethods, plt]
+      hn_query: computer science
+      github_topics: [computer-science, compilers, parsers, formal-methods, algorithms]
+  - name: git
+    keywords:
+      - git
+      - github
+      - gitlab
+      - bitbucket
+      - version control
+      - branch
+      - branching
+      - merge
+      - rebase
+      - commit
+      - pull request
+      - pr
+      - code review
+      - worktree
+      - cherry pick
+      - stash
+      - tag
+      - remote
+      - origin
+      - repository
+      - monorepo
+      - trunk based
+      - git flow
+      - conventional commits
+      - pre commit
+      - hook
+      - diff
+      - conflict
+      - revert
+      - reset
+      - submodule
+      - lfs
+    exclude:
+      - git job
+    sources:
+      reddit_subs: [git, github, programming, webdev, devops]
+      medium_tags: [git, github, version-control, programming, devops]
+      substacks: [newsletter.pragmaticengineer.com]
+      devto_tags: [git, github, versioncontrol, webdev, productivity]
+      lobsters_tags: [vcs, git]
+      hn_query: git
+      github_topics: [git, github, version-control, monorepo]
+  - name: devtools
+    keywords:
+      - devtools
+      - developer tools
+      - cli
+      - terminal
+      - editor
+      - ide
+      - vim
+      - neovim
+      - vscode
+      - emacs
+      - debugger
+      - profiler
+      - linter
+      - formatter
+      - testing
+      - ci cd
+      - ci/cd
+      - github actions
+      - package manager
+      - sdk
+      - api tooling
+      - homebrew
+      - nix
+      - docker
+      - container
+      - build system
+      - task runner
+      - code generation
+      - snippets
+      - productivity
+      - automation
+    exclude:
+      - developer job
+    sources:
+      reddit_subs: [commandline, neovim, vim, vscode, programming, github, devops]
+      medium_tags: [devtools, productivity, programming, tooling]
+      substacks: [newsletter.pragmaticengineer.com]
+      devto_tags: [devtools, productivity, tooling, webdev]
+      lobsters_tags: [devtools, vim, linux]
+      hn_query: developer tools
+      github_topics: [devtools, cli, developer-tools, productivity]
+  - name: career
+    keywords:
+      - career
+      - internship
+      - internships
+      - resume
+      - cv
+      - interview
+      - interviews
+      - coding interview
+      - system design interview
+      - behavioral interview
+      - leetcode
+      - prep
+      - roadmap
+      - job
+      - hiring
+      - recruiter
+      - portfolio
+      - projects
+      - github portfolio
+      - cover letter
+      - networking
+      - salary
+      - negotiation
+      - career change
+      - bootcamp
+      - cs major
+      - csmajors
+      - student
+      - students
+      - for students
+      - beginner guide
+      - learning path
+      - mentor
+      - mentorship
+      - remote work
+      - faang
+      - dsa
+    exclude:
+      - career job ad
+    sources:
+      reddit_subs: [cscareerquestions, csMajors, learnprogramming, leetcode, programming, cscareeradvice]
+      medium_tags: [career, interview, leetcode, coding-interview, resume, job-search]
+      substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
+      devto_tags: [career, beginners, leetcode, interview, productivity]
+      lobsters_tags: [careers, compsci]
+      hn_query: interview prep
+      github_topics: [interview-prep, roadmap, resume, career, dsa]
