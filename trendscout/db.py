@@ -140,7 +140,7 @@ def insert_x_post(post: dict[str, Any], conn: sqlite3.Connection | None = None) 
     c = conn or connect()
     try:
         c.execute(
-            "INSERT OR IGNORE INTO x_posts(date,text,impressions,engagements,likes,replies,reposts,topic,format,raw_json) "
+            "INSERT OR REPLACE INTO x_posts(date,text,impressions,engagements,likes,replies,reposts,topic,format,raw_json) "
             "VALUES(?,?,?,?,?,?,?,?,?,?)",
             (
                 post["date"],
