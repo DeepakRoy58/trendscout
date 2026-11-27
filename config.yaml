@@ -23,15 +23,12 @@ sources:
   reddit:
     enabled: true
     weight: 0.9
-  bluesky:
+  medium:
     enabled: true
     weight: 0.8
-  google_trends:
+  substack:
     enabled: true
     weight: 0.7
-  wikipedia:
-    enabled: true
-    weight: 0.6
 
 scoring:
   velocity: 0.45

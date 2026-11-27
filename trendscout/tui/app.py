@@ -141,7 +141,7 @@ Screen.light { background: #fff; color: #000; }
 Screen.light #top { background: #fff; color: #555; }
 
 #body { height: 1fr; }
-#rail { width: 20; min-width: 20; padding: 1 2; border-right: solid #333; color: #8a8a8a; }
+#rail { width: 20; min-width: 0; padding: 1 2; border-right: solid #333; color: #8a8a8a; }
 #ledger-wrap { width: 1fr; min-width: 30; }
 #brief { width: 40; min-width: 40; padding: 1 2; border-left: solid #333; }
 Screen.light #rail { border-right: solid #ccc; }
