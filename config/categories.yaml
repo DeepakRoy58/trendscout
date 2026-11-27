@@ -41,7 +41,6 @@ categories:
       substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com, magazine.sebastianraschka.com]
       devto_tags: [systemdesign, architecture, backend, scalability]
       lobsters_tags: [distributed, architecture]
-      hn_query: system design
       github_topics: [system-design, distributed-systems, scalability, backend]
   - name: databases
     keywords:
@@ -86,7 +85,6 @@ categories:
       substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
       devto_tags: [sql, database, postgres, dataengineering]
       lobsters_tags: [databases, sql]
-      hn_query: database
       github_topics: [database, sql, postgres, sqlite]
   - name: dsa
     keywords:
@@ -125,15 +123,36 @@ categories:
       - bfs
       - two pointers
       - sliding window
+      - leetcode
+      - codeforces
+      - atcoder
+      - codechef
+      - competitive programming
+      - interview preparation
     exclude:
       - data structures job
+      - system design
+      - scalable
+      - microservices
+      - architecture
+      - distributed
+      - scalable enterprise
+      - career advice
+      - personal story
+      - life
+      - motivation
+      - honest conversation
+      - message reply
+      - my way
+      - digital services act
+      - eu regulation
+      - eu dsa
     sources:
       reddit_subs: [algorithms, learnprogramming, compsci, leetcode, cscareerquestions, csMajors, competitiveprogramming]
-      medium_tags: [data-structures, algorithms, dynamic-programming, datastructures, algorithm]
-      substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
-      devto_tags: [datastructures, algorithms, leetcode, beginners]
+      medium_tags: [data-structures, algorithms, dynamic-programming, leetcode, competitive-programming]
+      substacks: [newsletter.pragmaticengineer.com]
+      devto_tags: [datastructures, algorithms, leetcode, competitiveprogramming, beginners]
       lobsters_tags: [algorithms, compsci]
-      hn_query: data structures
       github_topics: [data-structures, dsa, algorithms, roadmap, interview-prep]
   - name: competitive
     keywords:
@@ -177,7 +196,6 @@ categories:
       substacks: [blog.bytebytego.com]
       devto_tags: [algorithms, competitiveprogramming, leetcode]
       lobsters_tags: [algorithms, compsci]
-      hn_query: competitive programming
       github_topics: [competitive-programming, codeforces, dsa, interview-prep]
       codeforces: true
   - name: ai
@@ -227,7 +245,6 @@ categories:
       substacks: [magazine.sebastianraschka.com, blog.bytebytego.com, newsletter.pragmaticengineer.com]
       devto_tags: [machinelearning, ai, artificialintelligence, llm, python]
       lobsters_tags: [ai, ml]
-      hn_query: machine learning
       github_topics: [machine-learning, artificial-intelligence, llm, transformers, ai]
   - name: devtools
     keywords:
@@ -274,7 +291,6 @@ categories:
       substacks: [newsletter.pragmaticengineer.com, blog.bytebytego.com]
       devto_tags: [devtools, productivity, tooling, webdev, programming]
       lobsters_tags: [devtools, vim, linux]
-      hn_query: developer tools
       github_topics: [devtools, cli, developer-tools, productivity, automation]
   - name: security
     keywords:
@@ -319,7 +335,6 @@ categories:
       substacks: [newsletter.pragmaticengineer.com]
       devto_tags: [security, cybersecurity, appsec, javascript, webdev]
       lobsters_tags: [security, privacy]
-      hn_query: security
       github_topics: [security, cybersecurity, appsec, hacking]
   - name: cloud
     keywords:
@@ -364,7 +379,6 @@ categories:
       substacks: [blog.cloudflare.com, newsletter.pragmaticengineer.com]
       devto_tags: [devops, kubernetes, cloud, aws, docker, terraform]
       lobsters_tags: [devops, linux, security]
-      hn_query: kubernetes
       github_topics: [kubernetes, devops, terraform, cloud-native, sre]
   - name: backend
     keywords:
@@ -409,7 +423,6 @@ categories:
       substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
       devto_tags: [backend, api, webdev, python, node]
       lobsters_tags: [web, programming]
-      hn_query: backend
       github_topics: [backend, api, rest, graphql, microservices]
   - name: frontend
     keywords:
@@ -453,7 +466,6 @@ categories:
       substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
       devto_tags: [webdev, javascript, react, css, frontend, typescript]
       lobsters_tags: [web, javascript, css]
-      hn_query: frontend
       github_topics: [frontend, react, javascript, typescript, css]
   - name: web
     keywords:
@@ -492,7 +504,6 @@ categories:
       substacks: [blog.bytebytego.com]
       devto_tags: [webdev, javascript, beginners, typescript, react]
       lobsters_tags: [web]
-      hn_query: web
       github_topics: [web, webdev, frontend, backend]
   - name: os
     keywords:
@@ -530,7 +541,6 @@ categories:
       substacks: [blog.cloudflare.com]
       devto_tags: [linux, unix, kernel, programming]
       lobsters_tags: [linux, osdev, security]
-      hn_query: linux kernel
       github_topics: [osdev, linux, kernel, operating-system]
   - name: networking
     keywords:
@@ -573,7 +583,6 @@ categories:
       substacks: [blog.cloudflare.com, newsletter.pragmaticengineer.com]
       devto_tags: [networking, webdev, cloud, linux]
       lobsters_tags: [networking, security, web]
-      hn_query: networking
       github_topics: [networking, tcp, http, proxy, load-balancer]
   - name: cs fundamentals
     keywords:
@@ -616,7 +625,6 @@ categories:
       substacks: [blog.bytebytego.com]
       devto_tags: [computerscience, programming, algorithms, compilers]
       lobsters_tags: [compsci, formalmethods, plt]
-      hn_query: computer science
       github_topics: [computer-science, compilers, parsers, formal-methods, algorithms]
   - name: git
     keywords:
@@ -660,7 +668,6 @@ categories:
       substacks: [newsletter.pragmaticengineer.com]
       devto_tags: [git, github, versioncontrol, webdev, productivity]
       lobsters_tags: [vcs, git]
-      hn_query: git
       github_topics: [git, github, version-control, monorepo]
   - name: devtools
     keywords:
@@ -703,7 +710,6 @@ categories:
       substacks: [newsletter.pragmaticengineer.com]
       devto_tags: [devtools, productivity, tooling, webdev]
       lobsters_tags: [devtools, vim, linux]
-      hn_query: developer tools
       github_topics: [devtools, cli, developer-tools, productivity]
   - name: career
     keywords:
@@ -752,5 +758,4 @@ categories:
       substacks: [blog.bytebytego.com, newsletter.pragmaticengineer.com]
       devto_tags: [career, beginners, leetcode, interview, productivity]
       lobsters_tags: [careers, compsci]
-      hn_query: interview prep
       github_topics: [interview-prep, roadmap, resume, career, dsa]

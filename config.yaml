@@ -17,18 +17,15 @@ topics:
     weight: 1.0
 
 sources:
-  hn:
+  medium:
     enabled: true
     weight: 1.0
   reddit:
     enabled: true
     weight: 0.9
-  medium:
-    enabled: true
-    weight: 0.8
   substack:
     enabled: true
-    weight: 0.7
+    weight: 0.8
 
 scoring:
   velocity: 0.45

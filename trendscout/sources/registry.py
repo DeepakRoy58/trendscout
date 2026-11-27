@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from . import hn, medium, reddit, substack
+from . import medium, reddit, substack
 
 SOURCES: dict[str, object] = {
-    "hn": hn,
-    "reddit": reddit,
     "medium": medium,
+    "reddit": reddit,
     "substack": substack,
 }
