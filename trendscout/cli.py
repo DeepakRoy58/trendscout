@@ -9,6 +9,7 @@ from typing import Any
 
 from .config import clear_config_cache, get_config, load_config, source_config
 from .db import init_db, list_x_posts, store_items
+from .digest import append_see_me, digest_items, render_see_me
 from .ideas import format_ideas, generate_ideas
 from .models import ScoredItem
 from .mystats import compute_mystats, format_mystats
@@ -105,6 +106,17 @@ def cmd_report(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_digest(args: argparse.Namespace) -> int:
+    cfg = _load(args)
+    trends = scan_topic(args.topic, cfg, top_n=args.limit)
+    entries = digest_items(trends)
+    markdown = render_see_me(entries, args.topic)
+    print(markdown)
+    if args.save:
+        append_see_me(Path(args.save), markdown)
+    return 0
+
+
 def cmd_watch(args: argparse.Namespace) -> int:
     import time
 
@@ -161,6 +173,18 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--limit", type=int, default=15)
     report.add_argument("--llm", action="store_true")
     report.set_defaults(func=cmd_report)
+
+    digest = sub.add_parser("digest", help="Classify live trends and save exciting items.")
+    digest.add_argument("topic", nargs="?", default="tech")
+    digest.add_argument("--limit", type=int, default=15)
+    digest.add_argument("--save", default="see-me.md")
+    digest.set_defaults(func=cmd_digest)
+
+    see_me = sub.add_parser("see-me", help="Alias for digest; save exciting items to see-me.md.")
+    see_me.add_argument("topic", nargs="?", default="tech")
+    see_me.add_argument("--limit", type=int, default=15)
+    see_me.add_argument("--save", default="see-me.md")
+    see_me.set_defaults(func=cmd_digest)
 
     watch = sub.add_parser("watch", help="Re-scan on interval; print only new or rapidly rising items.")
     watch.add_argument("topic")
