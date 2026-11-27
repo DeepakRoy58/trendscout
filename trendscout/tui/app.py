@@ -1,18 +1,16 @@
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import webbrowser
-from datetime import datetime, timezone
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
 
+from rich.text import Text
+from textual import on, work
 from textual.app import App, ComposeResult
-from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
-from textual.widgets import DataTable, Footer, Input, Static
-from textual import work
+from textual.containers import Horizontal, VerticalScroll
+from textual.widgets import DataTable, Input, Static
 
 from ..cli import scan_topic
 from ..config import PROJECT_ROOT, get_config
@@ -20,378 +18,370 @@ from ..db import list_x_posts
 from ..digest import append_see_me, digest_items, render_see_me
 from ..ideas import generate_ideas
 from ..mystats import compute_mystats, format_mystats
-from ..models import ScoredItem
 from ..report import write_report
 from ..sources.base import skipped
 from ..sources.registry import SOURCES
 from ..textutil import slugify
 from ..x_csv import import_x_csv
-from .commands import COMMANDS, names
-from .screens.brief import BriefScreen
-from .theme import get_theme
-from .widgets.score_bar import score_bar
+from .screens.history import HistoryScreen
+from .screens.sources import SourcesScreen
+from .screens.stats import StatsScreen
+from .screens.watch import WatchScreen
+
+SPARK = "▁▂▃▄▅▆▇█"
+ARROW = {"up": "↗", "flat": "→", "down": "↘"}
+
+@dataclass
+class Trend:
+    title: str
+    heat: int
+    spark: list[int]
+    move: str
+    sources: dict[str, str]
+    first_seen: str
+    url: str = ""
+    angles: list[tuple[str, str]] = field(default_factory=list)
+
+
+def load_trends(topic: str) -> list[Trend]:
+    trends = scan_topic(topic, get_config(), top_n=15)
+    out: list[Trend] = []
+    for s in trends:
+        spark = [
+            max(0, min(7, int(round(s.source_score * 7)))),
+            max(0, min(7, int(round(s.velocity * 7)))),
+            max(0, min(7, int(round(s.recency * 7)))),
+            max(0, min(7, int(round(s.cross_source * 7)))),
+            max(0, min(7, int(round(s.source_weight * 7)))),
+            max(0, min(7, int(round(s.trend_score * 7)))),
+        ]
+        move = "up" if s.velocity >= 0.5 else "down" if s.velocity < 0.2 else "flat"
+        sources = {src: f"{s.item.score:.0f}" for src in (s.cluster_sources or [s.item.source])}
+        ideas = generate_ideas(topic, [s], limit=5)
+        angles = list(zip(["hot take", "thread", "question", "how to", "story"], ideas))
+        out.append(Trend(s.item.title, int(round(s.trend_score * 6)), spark, move, sources, s.item.created_at[:16], s.item.url, angles))
+    return out
+
+
+def send_command(app: "TrendScout", line: str) -> None:
+    line = line.strip().lstrip(":").strip()
+    if not line:
+        return
+    cmd, _, arg = line.partition(" ")
+    arg = arg.strip()
+    if cmd == "quit":
+        app.exit()
+    elif cmd == "theme":
+        app.toggle_theme(arg)
+    elif cmd in ("ideas", "i"):
+        app.action_ideas()
+    elif cmd in ("stats", "mystats"):
+        app.action_stats()
+    elif cmd == "watch":
+        app.action_watch()
+    elif cmd == "report":
+        app.action_report(arg or app.topic)
+    elif cmd == "import-x":
+        app.action_import_x(arg)
+    elif cmd == "topic":
+        if arg:
+            app.topic = arg
+            app.scan(app.topic)
+    elif cmd == "sources":
+        app.action_sources()
+    elif cmd == "history":
+        app.action_history()
+    elif cmd == "export":
+        app.action_export()
+    elif cmd in ("digest", "see-me"):
+        app.action_digest(arg or app.topic)
+    elif cmd == "clear":
+        app.flash("cleared")
+    elif cmd == "help":
+        app.action_help()
+    elif cmd == "scan":
+        app.scan(arg if arg else app.topic)
+    else:
+        app.scan(line)
+
 
 CSS = """
-Screen { background: #000000; color: #ffffff; }
-#top { height: 1; background: #000000; color: #ffffff; }
-.tag { width: auto; background: #ffffff; color: #000000; padding: 0 1; }
-#topics { width: 1fr; padding-left: 1; }
-#refreshed { width: auto; color: #8a8a8a; }
-#main { height: 1fr; }
-#left { width: 40; border-right: solid #333333; padding: 0 1; }
-#ledger { width: 1fr; border-right: solid #333333; }
-#brief { width: 42; padding: 0 1; }
-#mode-line { height: 1; background: #000000; color: #ffffff; }
-#command { height: 1; border: none; background: #000000; color: #ffffff; padding: 0; }
-#hint { height: 1; color: #555555; }
-DataTable { background: #000000; color: #ffffff; }
-DataTable > .datatable--header { color: #8a8a8a; }
-DataTable > .datatable--cursor { background: #ffffff; color: #000000; }
-Input { border: none; }
-@media (max-width: 100) { #brief { display: none; } }
-@media (max-width: 80) { #left { display: none; } #brief { display: none; } }
-.light { background: #ffffff; color: #000000; }
+Screen { background: #000; color: #fff; layout: vertical; }
+Screen.light { background: #fff; color: #000; }
+
+#top { height: 1; padding: 0 1; background: #000; color: #8a8a8a; }
+Screen.light #top { background: #fff; color: #555; }
+
+#body { height: 1fr; }
+#rail { width: 20; min-width: 20; padding: 1 2; border-right: solid #333; color: #8a8a8a; }
+#ledger-wrap { width: 1fr; min-width: 30; }
+#brief { width: 40; min-width: 40; padding: 1 2; border-left: solid #333; }
+Screen.light #rail { border-right: solid #ccc; }
+Screen.light #brief { border-left: solid #ccc; }
+Screen.light #cmdbar { border-top: solid #ccc; }
+
+DataTable { background: #000; color: #fff; height: 1fr; border: none; padding: 0 1; }
+DataTable > .datatable--header { background: #000; color: #8a8a8a; text-style: none; }
+DataTable > .datatable--cursor { background: #fff; color: #000; text-style: none; }
+DataTable > .datatable--hover { background: #111; }
+DataTable:focus > .datatable--cursor { background: #fff; color: #000; }
+Screen.light DataTable { background: #fff; color: #000; }
+Screen.light DataTable > .datatable--header { background: #fff; color: #555; }
+Screen.light DataTable > .datatable--cursor { background: #000; color: #fff; }
+
+#cmdbar { height: 2; border-top: solid #333; padding: 0 1; }
+#mode { width: 8; background: #fff; color: #000; text-style: bold; content-align: center middle; }
+Screen.light #mode { background: #000; color: #fff; }
+Input { border: none; height: 1; padding: 0 1; background: #000; color: #fff; }
+Input:focus { border: none; background: #000; }
+Input > .input--placeholder { color: #555; }
+Input > .input--cursor { background: #fff; color: #000; }
+Screen.light Input { background: #fff; color: #000; }
+#hints { height: 1; padding: 0 1; color: #8a8a8a; }
 """
 
-class TrendscoutApp(App[None]):
-    css = CSS
-    title = "trendscout"
 
+class TrendScout(App):
+    CSS = CSS
     BINDINGS = [
-        Binding(":", "command", "command"),
-        Binding("q", "quit", "quit"),
-        Binding("ctrl+c", "quit", "quit"),
-        Binding("shift+tab", "cycle_mode", "mode"),
-        Binding("j", "down", "down"),
-        Binding("k", "up", "up"),
-        Binding("down", "down", "down"),
-        Binding("up", "up", "up"),
-        Binding("enter", "open_brief", "brief"),
-        Binding("o", "open_link", "open"),
-        Binding("c", "copy_angle", "copy"),
-        Binding("i", "open_brief", "brief"),
-        Binding("r", "rescan", "rescan"),
-        Binding("escape", "back", "back"),
-        Binding("1", "copy_angle_1", "1"),
-        Binding("2", "copy_angle_2", "2"),
-        Binding("3", "copy_angle_3", "3"),
-        Binding("4", "copy_angle_4", "4"),
-        Binding("5", "copy_angle_5", "5"),
-        Binding("question_mark", "help", "help"),
+        ("j", "move(1)", "down"), ("k", "move(-1)", "up"),
+        ("i", "ideas", "angles"), ("enter", "ideas", "brief"),
+        ("o", "open", "open"), ("r", "rescan", "rescan"),
+        ("colon", "command", "command"), ("question_mark", "help", "help"),
+        ("escape", "back", "back"), ("ctrl+p", "command", "palette"),
+        ("t", "theme", "theme"),
     ]
 
-    def __init__(self, topic: str = "AI", theme: str = "dark") -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self.topic = topic
-        self.theme_name = theme
+        self.topic = "ai agents"
+        self.trends: list[Trend] = []
         self.mode = "SCAN"
-        self.trends: list[ScoredItem] = []
-        self.selected = 0
-        self.history: list[str] = []
-        self.status = "pending"
-        self.refreshed = "never"
+        self.show_angles = False
         self.watch_enabled = False
-        self._command_completions: list[str] = names()
+        self.history: list[str] = []
 
     def compose(self) -> ComposeResult:
-        yield Horizontal(
-            Static(" TRENDSCOUT ", classes="tag"),
-            Static(f"[{self.topic}] +", id="topics"),
-            Static("refreshed never", id="refreshed"),
-            id="top",
-        )
-        yield Horizontal(
-            Vertical(Static("sources", id="sources"), Static("window 24h", id="window"), id="left"),
-            DataTable(id="ledger"),
-            Static("select a trend", id="brief"),
-            id="main",
-        )
-        yield Static(f" {self.mode} ", id="mode-line", classes="tag")
-        yield Input(placeholder=":command or topic", id="command")
-        yield Static("j/k move  enter brief  o open  c copy  r rescan  : command  ? help", id="hint")
-        yield Footer()
+        yield Static(id="top")
+        with Horizontal(id="body"):
+            yield Static(id="rail")
+            with VerticalScroll(id="ledger-wrap"):
+                yield DataTable(id="ledger", cursor_type="row", zebra_stripes=False)
+            yield Static(id="brief")
+        with Horizontal(id="cmdbar"):
+            yield Static(" SCAN ", id="mode")
+            yield Input(placeholder=":command or a topic", id="cmd")
+        yield Static("j k move   enter brief   o open   r rescan   : command   t theme   ? help", id="hints")
 
     def on_mount(self) -> None:
-        table = self.query_one("#ledger", DataTable)
-        table.add_columns("#", "trend", "heat", "24h", "dir")
-        self.apply_theme()
-        self.query_one("#sources", Static).update(self.source_status())
-        self.rescan()
-        self.set_interval(120, self.rescan)
+        table = self.query_one(DataTable)
+        table.add_columns("#", "trend", "heat", "24h", "")
+        self.scan(self.topic)
+        table.focus()
 
-    def apply_theme(self) -> None:
-        t = get_theme(self.theme_name)
-        self.dark = self.theme_name != "light"
-        self.styles.background = t.background
-        self.styles.color = t.text
-        for widget in self.query(Static):
-            widget.styles.color = t.text
+    def on_resize(self) -> None:
+        w = self.size.width
+        self.query_one("#rail").display = w >= 100
+        self.query_one("#brief").display = w >= 78
+        self.call_after_refresh(self.render_all)
 
-    def source_status(self) -> str:
-        lines = []
-        for name in SOURCES:
-            state = "✕" if skipped(name) else "●"
-            lines.append(f"{state} {name}")
-        lines.append("window 6h 24h 7d")
-        return "\n".join(lines)
-
-    def update_sources(self) -> None:
-        self.query_one("#sources", Static).update(self.source_status())
-
-    def rescan(self) -> None:
-        self.scan_worker(self.topic)
+    def scan(self, topic: str) -> None:
+        self.topic = topic
+        self.history.append(f"scan {topic}")
+        self.scan_worker()
 
     @work(exclusive=True, thread=True)
-    def scan_worker(self, topic: str) -> None:
+    def scan_worker(self) -> None:
         try:
-            trends = scan_topic(topic, get_config(), top_n=15)
+            trends = load_trends(self.topic)
             error = ""
         except Exception as exc:
             trends = []
             error = f"failed {exc.__class__.__name__}"
-        self.call_from_thread(self.on_scan_done, topic, trends, error)
+        self.call_from_thread(self.on_scan_done, trends, error)
 
-    def on_scan_done(self, topic: str, trends: list[ScoredItem], error: str) -> None:
+    def on_scan_done(self, trends: list[Trend], error: str) -> None:
         self.trends = trends
-        self.selected = 0
-        self.status = error or "ok"
-        self.refreshed = datetime.now(timezone.utc).strftime("%H:%M UTC")
-        self.query_one("#refreshed", Static).update(f"refreshed {self.refreshed}")
-        self.update_sources()
+        self.show_angles = False
+        if error:
+            self.flash(error)
+        self.render_all()
+
+    def render_all(self) -> None:
+        if not self.trends:
+            return
+        self.render_top()
+        self.render_rail()
         self.render_ledger()
-        if self.watch_enabled:
-            self.mark_watch()
-        self.save_screenshot_async()
+        self.render_brief()
+
+    def render_top(self) -> None:
+        t = Text()
+        t.append(" TRENDSCOUT ", style="reverse bold")
+        t.append("   ")
+        t.append(f" {self.topic} ", style="reverse")
+        t.append("   indie hacking   devtools   +", style="#8a8a8a")
+        self.query_one("#top", Static).update(t)
+
+    def render_rail(self) -> None:
+        r = Text()
+        r.append("sources\n", style="#8a8a8a")
+        for name in SOURCES:
+            state = "✕" if skipped(name) else "●"
+            r.append(f"{state} {name}\n", style="" if state == "●" else "#8a8a8a")
+        r.append("\nwindow\n", style="#8a8a8a")
+        r.append(" 6h \n", style="reverse")
+        r.append(" 24h\n 7d\n", style="#8a8a8a")
+        r.append("\nlegend\n", style="#8a8a8a")
+        r.append("↗ rising\n→ steady\n↘ fading", style="#8a8a8a")
+        self.query_one("#rail", Static).update(r)
 
     def render_ledger(self) -> None:
-        table = self.query_one("#ledger", DataTable)
+        table = self.query_one(DataTable)
+        keep = table.cursor_row if table.row_count else 0
         table.clear()
-        for idx, s in enumerate(self.trends, 1):
-            direction = "↗" if s.velocity >= 0.5 else "→" if s.velocity >= 0.2 else "↘"
-            spark = "▁▂▃▅▇█"[: max(1, int(s.velocity * 6))]
-            table.add_row(str(idx), s.item.title, score_bar(s.trend_score, 8).plain, spark, direction, key=s.item.url or str(idx))
-        self.show_brief()
+        room = max(16, self.query_one("#ledger-wrap").size.width - 28)
+        for n, tr in enumerate(self.trends, 1):
+            title = tr.title if len(tr.title) <= room else tr.title[: room - 1] + "…"
+            table.add_row(str(n), title, "█" * tr.heat + "░" * (6 - tr.heat), "".join(SPARK[v] for v in tr.spark), ARROW[tr.move])
+        table.move_cursor(row=min(keep, len(self.trends) - 1))
 
-    def show_brief(self) -> None:
-        if not self.trends:
-            self.query_one("#brief", Static).update("no trends")
+    def current(self) -> Trend | None:
+        table = self.query_one(DataTable)
+        if not self.trends or not table.row_count:
+            return None
+        return self.trends[table.cursor_row]
+
+    def render_brief(self) -> None:
+        tr = self.current()
+        if not tr:
             return
-        s = self.trends[min(self.selected, len(self.trends) - 1)]
-        ideas = generate_ideas(s.item.topic or self.topic, [s], limit=5)
-        text = (
-            f"{s.item.title}\n"
-            f"sources {', '.join(s.cluster_sources) or s.item.source}\n"
-            f"first seen {s.item.created_at[:16]}\n"
-            f"press i for brief\n\n"
-            "post angles\n"
-            + "\n".join(f"{idx}. {idea}" for idx, idea in enumerate(ideas, 1))
-        )
-        self.query_one("#brief", Static).update(text)
+        b = Text()
+        if self.show_angles:
+            b.append("post angles\n\n", style="#8a8a8a")
+            for n, (kind, draft) in enumerate(tr.angles, 1):
+                b.append(f"{n}  {kind}\n", style="bold")
+                b.append(f"{draft}\n\n", style="#8a8a8a")
+            b.append("1-5 copy   esc back", style="#8a8a8a")
+        else:
+            b.append("brief\n\n", style="#8a8a8a")
+            b.append(tr.title + "\n\n", style="bold")
+            b.append("seen on\n", style="#8a8a8a")
+            for src, stat in tr.sources.items():
+                b.append(f"{src} · {stat}\n")
+            b.append(f"\nfirst seen {tr.first_seen}\n", style="#8a8a8a")
+            b.append("\npress ", style="#8a8a8a")
+            b.append(" i ", style="reverse")
+            b.append(" for post angles", style="#8a8a8a")
+        self.query_one("#brief", Static).update(b)
 
-    def mark_watch(self) -> None:
-        pass
+    def set_mode(self, name: str) -> None:
+        self.mode = name
+        self.query_one("#mode", Static).update(f" {name} ")
 
-    def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
-        self.selected = event.cursor_row
-        self.action_open_brief()
+    def flash(self, msg: str) -> None:
+        self.query_one("#hints", Static).update(msg)
 
-    def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
-        self.selected = event.cursor_row
-        self.show_brief()
+    def toggle_theme(self, arg: str = "") -> None:
+        if arg == "light":
+            self.screen.add_class("light")
+        elif arg == "dark":
+            self.screen.remove_class("light")
+        else:
+            self.screen.toggle_class("light")
 
-    def action_command(self) -> None:
-        input_widget = self.query_one("#command", Input)
-        input_widget.focus()
-        input_widget.value = ":"
-        self.mode = "CMD"
-        self.update_mode()
+    @on(DataTable.RowHighlighted)
+    def _row(self) -> None:
+        self.render_brief()
 
-    def update_mode(self) -> None:
-        self.query_one("#mode-line", Static).update(f" {self.mode} ")
+    @on(Input.Submitted)
+    def _submit(self, e: Input.Submitted) -> None:
+        send_command(self, e.value)
+        e.input.value = ""
+        self.query_one(DataTable).focus()
+        self.set_mode("SCAN")
 
-    def action_cycle_mode(self) -> None:
-        modes = ["SCAN", "CMD", "BRIEF", "STATS"]
-        self.mode = modes[(modes.index(self.mode) + 1) % len(modes)]
-        self.update_mode()
+    def action_move(self, d: int) -> None:
+        t = self.query_one(DataTable)
+        t.action_cursor_down() if d > 0 else t.action_cursor_up()
 
-    def action_down(self) -> None:
-        if self.trends:
-            self.selected = min(self.selected + 1, len(self.trends) - 1)
-            self.query_one("#ledger", DataTable).move_cursor(row=self.selected)
-            self.show_brief()
-
-    def action_up(self) -> None:
-        self.selected = max(self.selected - 1, 0)
-        self.query_one("#ledger", DataTable).move_cursor(row=self.selected)
-        self.show_brief()
-
-    def action_open_brief(self) -> None:
-        if not self.trends:
-            return
-        self.push_screen(BriefScreen(self.trends[self.selected], self.topic))
-        self.mode = "BRIEF"
-        self.update_mode()
+    def action_ideas(self) -> None:
+        self.show_angles = True
+        self.set_mode("BRIEF")
+        self.render_brief()
 
     def action_back(self) -> None:
-        if len(self.screen_stack) > 1:
-            self.pop_screen()
-        self.mode = "SCAN"
-        self.update_mode()
+        self.show_angles = False
+        self.set_mode("SCAN")
+        self.query_one(DataTable).focus()
+        self.render_brief()
 
-    def action_open_link(self) -> None:
-        if self.trends:
-            webbrowser.open(self.trends[self.selected].item.url)
-
-    def action_copy_angle(self) -> None:
-        self.action_copy_angle_1()
-
-    def action_copy_angle_1(self) -> None: self.copy_angle(0)
-    def action_copy_angle_2(self) -> None: self.copy_angle(1)
-    def action_copy_angle_3(self) -> None: self.copy_angle(2)
-    def action_copy_angle_4(self) -> None: self.copy_angle(3)
-    def action_copy_angle_5(self) -> None: self.copy_angle(4)
-
-    def copy_angle(self, idx: int) -> None:
-        if not self.trends:
-            return
-        s = self.trends[self.selected]
-        ideas = generate_ideas(s.item.topic or self.topic, [s], limit=5)
-        if idx < len(ideas):
-            self.copy_to_clipboard(ideas[idx])
+    def action_open(self) -> None:
+        tr = self.current()
+        if tr and tr.url:
+            webbrowser.open(tr.url)
+        else:
+            self.flash("no link for this item")
 
     def action_rescan(self) -> None:
-        self.rescan()
+        self.scan(self.topic)
+
+    def action_command(self) -> None:
+        self.set_mode("CMD")
+        self.query_one(Input).focus()
+
+    def action_theme(self) -> None:
+        self.toggle_theme("")
 
     def action_help(self) -> None:
-        self.push_screen(BriefScreen.help())
+        self.flash("j k move · enter brief · i angles · o open · r rescan · : command · t theme · esc back")
 
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        raw = event.value.strip()
-        event.value = ""
-        if not raw:
-            self.mode = "SCAN"
-            self.update_mode()
-            return
-        command = raw[1:].strip() if raw.startswith(":") else raw
-        self.history.append(command)
-        if self.is_known_command(command):
-            self.run_command(command)
-        else:
-            self.topic = command
-            self.query_one("#topics", Static).update(f"[{self.topic}] +")
-            self.rescan()
-        self.mode = "SCAN"
-        self.update_mode()
-
-    def is_known_command(self, command: str) -> bool:
-        name = command.split()[0] if command.split() else ""
-        return name in names()
-
-    def run_command(self, command: str) -> None:
-        parts = command.split()
-        if not parts:
-            return
-        name, rest = parts[0], parts[1:]
-        arg = " ".join(rest).strip()
-        if name == "scan":
-            if arg:
-                self.topic = arg
-            self.query_one("#topics", Static).update(f"[{self.topic}] +")
-            self.rescan()
-        elif name == "ideas":
-            self.ideas_command(arg or self.topic)
-        elif name in ("stats", "mystats"):
-            self.stats_command()
-        elif name == "watch":
-            self.watch_enabled = not self.watch_enabled
-            self.mode = "WATCH" if self.watch_enabled else "SCAN"
-            self.update_mode()
-            self.rescan()
-        elif name == "report":
-            self.report_command(arg or self.topic)
-        elif name == "import-x":
-            self.import_x_command(arg)
-        elif name == "topic":
-            if arg:
-                self.topic = arg
-                self.query_one("#topics", Static).update(f"[{self.topic}] +")
-                self.rescan()
-        elif name == "sources":
-            self.update_sources()
-        elif name == "theme":
-            self.theme_name = "light" if arg == "light" else "dark"
-            self.apply_theme()
-        elif name == "history":
-            self.query_one("#brief", Static).update("\n".join(self.history) or "empty")
-        elif name == "export":
-            self.export_command()
-        elif name in ("digest", "see-me"):
-            self.digest_command(arg or self.topic)
-        elif name == "clear":
-            self.query_one("#brief", Static).update("")
-        elif name == "help":
-            self.action_help()
-        elif name == "quit":
-            self.exit()
-
-    def ideas_command(self, topic: str) -> None:
-        self.ideas_worker(topic)
-
-    @work(exclusive=True, thread=True)
-    def ideas_worker(self, topic: str) -> None:
-        try:
-            trends = scan_topic(topic, get_config(), top_n=10)
-            ideas = generate_ideas(topic, trends, limit=5)
-            text = "\n".join(f"{idx}. {idea}" for idx, idea in enumerate(ideas, 1))
-        except Exception as exc:
-            text = f"failed {exc.__class__.__name__}"
-        self.call_from_thread(self.query_one("#brief", Static).update, text)
-
-    def stats_command(self) -> None:
-        self.mode = "STATS"
-        self.update_mode()
+    def action_stats(self) -> None:
+        self.set_mode("STATS")
         self.stats_worker()
 
     @work(exclusive=True, thread=True)
     def stats_worker(self) -> None:
         try:
             stats = compute_mystats(list_x_posts(), top_n=5)
-            markdown = format_mystats(stats, top_n=5)
-            hours = stats["best_posting_hours"]
-            text = markdown + "\n\nwhen you get seen\n" + "\n".join(f"{h['hour']:02d} " + "█" * min(8, h["posts"]) for h in hours)
+            kpi = format_mystats(stats, top_n=5)
+            screen = StatsScreen()
+            self.call_from_thread(self.push_screen, screen)
+            self.call_from_thread(screen.update_stats, kpi, "", "", stats["best_by_impressions"])
         except Exception as exc:
-            text = f"failed {exc.__class__.__name__}"
-        self.call_from_thread(self.query_one("#brief", Static).update, text)
+            self.call_from_thread(self.flash, f"failed {exc.__class__.__name__}")
 
-    def report_command(self, topic: str) -> None:
-        self.report_worker(topic)
+    def action_watch(self) -> None:
+        self.watch_enabled = not self.watch_enabled
+        self.set_mode("WATCH" if self.watch_enabled else "SCAN")
+        self.history.append("watch")
+        if self.watch_enabled:
+            screen = WatchScreen()
+            self.push_screen(screen)
+            for s in self.trends[:5]:
+                self.call_after_refresh(screen.add_event, "new", s.title)
+        else:
+            self.action_back()
 
-    @work(exclusive=True, thread=True)
-    def report_worker(self, topic: str) -> None:
-        try:
-            trends = scan_topic(topic, get_config(), top_n=15)
-            ideas = generate_ideas(topic, trends, limit=5)
-            path = write_report(topic, trends, "no imported x stats", ideas)
-            text = f"wrote {path}"
-        except Exception as exc:
-            text = f"failed {exc.__class__.__name__}"
-        self.call_from_thread(self.query_one("#brief", Static).update, text)
+    def action_sources(self) -> None:
+        screen = SourcesScreen()
+        self.push_screen(screen)
+        self.call_after_refresh(screen.update_sources, "\n".join(sorted(SOURCES.keys())))
 
-    def import_x_command(self, path: str) -> None:
-        try:
-            count = import_x_csv(path)
-            self.query_one("#brief", Static).update(f"imported {count}")
-        except Exception as exc:
-            self.query_one("#brief", Static).update(f"failed {exc.__class__.__name__}")
+    def action_history(self) -> None:
+        screen = HistoryScreen()
+        self.push_screen(screen)
+        self.call_after_refresh(screen.update_history, self.history)
 
-    def export_command(self) -> None:
+    def action_export(self) -> None:
         out = PROJECT_ROOT / "reports" / f"tui-export-{slugify(self.topic)}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
-        data = [s.to_dict() for s in self.trends]
+        # export current trends, no secrets
+        data = [tr.__dict__ for tr in self.trends]
         out.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        self.query_one("#brief", Static).update(f"exported {out}")
+        self.flash(f"exported {out}")
 
-    def digest_command(self, topic: str) -> None:
+    def action_digest(self, topic: str) -> None:
         self.digest_worker(topic)
 
     @work(exclusive=True, thread=True)
@@ -403,18 +393,40 @@ class TrendscoutApp(App[None]):
             text = "saved see-me"
         except Exception as exc:
             text = f"failed {exc.__class__.__name__}"
-        self.call_from_thread(self.query_one("#brief", Static).update, text)
+        self.call_from_thread(self.flash, text)
 
-    def save_screenshot_async(self, name: str = "ledger") -> None:
+    def action_report(self, topic: str) -> None:
+        self.report_worker(topic)
+
+    @work(exclusive=True, thread=True)
+    def report_worker(self, topic: str) -> None:
         try:
-            out = PROJECT_ROOT / "screenshots" / f"{name}.svg"
-            out.parent.mkdir(parents=True, exist_ok=True)
-            self.save_screenshot(str(out))
-        except Exception:
-            pass
+            trends = scan_topic(topic, get_config(), top_n=15)
+            ideas = generate_ideas(topic, trends, limit=5)
+            path = write_report(topic, trends, "no imported x stats", ideas)
+            text = f"wrote {path}"
+        except Exception as exc:
+            text = f"failed {exc.__class__.__name__}"
+        self.call_from_thread(self.flash, text)
+
+    def action_import_x(self, path: str) -> None:
+        try:
+            count = import_x_csv(path)
+            self.flash(f"imported {count}")
+        except Exception as exc:
+            self.flash(f"failed {exc.__class__.__name__}")
+
+    def action_back(self) -> None:
+        if len(self.screen_stack) > 1:
+            self.pop_screen()
+        self.set_mode("SCAN")
 
     def git_branch(self) -> str:
         try:
             return subprocess.check_output(["git", "-C", str(PROJECT_ROOT), "branch", "--show-current"], text=True, timeout=1).strip() or "main"
         except Exception:
             return "main"
+
+
+if __name__ == "__main__":
+    TrendScout().run()

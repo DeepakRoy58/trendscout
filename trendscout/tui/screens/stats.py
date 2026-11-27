@@ -2,22 +2,23 @@ from __future__ import annotations
 
 from textual.app import ComposeResult
 from textual.screen import Screen
-from textual.widgets import DataTable, Footer, Static
+from textual.widgets import DataTable, Static
 
 class StatsScreen(Screen[None]):
     def compose(self) -> ComposeResult:
         yield Static("stats", id="title")
-        yield Static("best posts", id="best-posts")
-        yield DataTable(id="hours-table")
-        yield Static("sparklines ██▁▂▃", id="sparklines")
-        yield Footer()
+        yield Static("kpi", id="kpi")
+        yield Static("when you get seen", id="grid")
+        yield DataTable(id="top-posts")
+        yield Static("sparklines", id="sparklines")
 
-    def update_stats(self, markdown: str, hours: list[dict], sparkline: str) -> None:
-        self.query_one("#best-posts", Static).update(markdown)
-        table = self.query_one("#hours-table", DataTable)
+    def update_stats(self, kpi: str, grid: str, sparkline: str, rows: list[dict]) -> None:
+        self.query_one("#kpi", Static).update(kpi)
+        self.query_one("#grid", Static).update(grid)
+        self.query_one("#sparklines", Static).update(sparkline)
+        table = self.query_one("#top-posts", DataTable)
         table.clear()
         if not table.columns:
-            table.add_columns("hour", "posts", "avg engagement", "avg impressions")
-        for row in hours:
-            table.add_row(str(row["hour"]), str(row["posts"]), f"{row['avg_engagement_rate']*100:.2f}%", f"{row['avg_impressions']:.0f}")
-        self.query_one("#sparklines", Static).update("sparklines " + sparkline)
+            table.add_columns("post", "impressions", "engagement")
+        for row in rows:
+            table.add_row(str(row.get("text", ""))[:40], str(int(row.get("impressions", 0) or 0)), f"{float(row.get('engagement_rate', 0) or 0)*100:.2f}%")

@@ -108,9 +108,9 @@ def cmd_report(args: argparse.Namespace) -> int:
 
 def cmd_tui(args: argparse.Namespace) -> int:
     _load(args)
-    from .tui.app import TrendscoutApp
+    from .tui.app import TrendScout
 
-    app = TrendscoutApp()
+    app = TrendScout()
     app.run()
     return 0
 

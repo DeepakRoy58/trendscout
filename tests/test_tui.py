@@ -1,65 +1,50 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
 import pytest
 
-from trendscout.models import Item, ScoredItem
-from trendscout.tui.app import TrendscoutApp
-from trendscout.tui.commands import COMMANDS
-from trendscout.tui.screens.brief import BriefScreen
 from trendscout.config import PROJECT_ROOT
+from trendscout.tui.app import Trend, TrendScout
 
-def scored() -> ScoredItem:
-    now = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-    item = Item(source="hn", title="system design database", url="https://example.com", score=10, comments=2, created_at=now, topic="tech", fetched_at=now)
-    return ScoredItem(item=item, source_score=1.0, velocity=0.9, recency=1.0, cross_source=1.0, source_weight=1.0, trend_score=0.9, cluster_id=0, cluster_sources=["hn", "reddit"])
+def make_trend() -> Trend:
+    return Trend("system design database", 4, [0, 1, 2, 3, 4, 5], "up", {"hn": "10"}, "today 12:00", "https://example.com", [("hot take", "x"), ("thread", "x"), ("question", "x"), ("how to", "x"), ("story", "x")])
 
 @pytest.mark.asyncio
-async def test_launch_ledger_and_command_line():
-    app = TrendscoutApp(topic="tech")
-    app.scan_worker = lambda topic: None  # type: ignore[method-assign]
-    async with app.run_test(size=(80, 24)) as pilot:
-        app.on_scan_done("tech", [scored()], "")
+@pytest.mark.parametrize("size", [(120, 32), (90, 30), (70, 24)])
+async def test_launch_sizes(size, tmp_path):
+    app = TrendScout()
+    app.scan_worker = lambda: None  # type: ignore[method-assign]
+    async with app.run_test(size=size) as pilot:
+        app.on_scan_done([make_trend()], "")
         await pilot.pause()
         assert app.query_one("#ledger")
         assert app.query_one("#brief")
-        assert app.query_one("#command")
-        app.action_command()
-        assert app.mode == "CMD"
-        out = PROJECT_ROOT / "screenshots" / "ledger.svg"
+        assert app.query_one("#rail")
+        out = tmp_path / f"ledger-{size[0]}x{size[1]}.svg"
         app.save_screenshot(str(out))
         assert out.exists()
 
 @pytest.mark.asyncio
-async def test_brief_screen():
-    app = TrendscoutApp(topic="tech")
-    app.scan_worker = lambda topic: None  # type: ignore[method-assign]
-    async with app.run_test(size=(80, 24)) as pilot:
-        app.on_scan_done("tech", [scored()], "")
+async def test_screens():
+    app = TrendScout()
+    app.scan_worker = lambda: None  # type: ignore[method-assign]
+    app.stats_worker = lambda: None  # type: ignore[method-assign]
+    app.digest_worker = lambda topic: None  # type: ignore[method-assign]
+    app.report_worker = lambda topic: None  # type: ignore[method-assign]
+    async with app.run_test(size=(120, 32)) as pilot:
+        app.on_scan_done([make_trend()], "")
+        app.action_ideas()
         await pilot.pause()
-        app.action_open_brief()
+        assert app.mode == "BRIEF"
+        app.action_back()
+        app.action_stats()
         await pilot.pause()
-        assert app.screen.query_one("#pulse")
-        assert app.screen.query_one("#angles")
-        app.save_screenshot(str(PROJECT_ROOT / "screenshots" / "brief.svg"))
-
-@pytest.mark.asyncio
-async def test_stats_and_watch_screenshots():
-    app = TrendscoutApp(topic="tech")
-    app.scan_worker = lambda topic: None  # type: ignore[method-assign]
-    async with app.run_test(size=(80, 24)) as pilot:
-        app.on_scan_done("tech", [scored()], "")
-        app.mode = "STATS"
-        app.update_mode()
+        app.action_watch()
         await pilot.pause()
-        app.save_screenshot(str(PROJECT_ROOT / "screenshots" / "stats.svg"))
-        app.mode = "WATCH"
-        app.update_mode()
+        app.action_sources()
         await pilot.pause()
-        app.save_screenshot(str(PROJECT_ROOT / "screenshots" / "watch.svg"))
-
-def test_commands_cover_features():
-    names = {c.name for c in COMMANDS}
-    for name in ["scan", "ideas", "stats", "watch", "report", "import-x", "topic", "sources", "theme", "history", "export", "quit", "digest", "see-me", "mystats"]:
-        assert name in names
+        app.action_history()
+        await pilot.pause()
+        app.action_export()
+        app.action_digest("tech")
+        app.action_report("tech")
+        app.action_import_x("missing.csv")
