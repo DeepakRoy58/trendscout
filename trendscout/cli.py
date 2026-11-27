@@ -41,7 +41,8 @@ def scan_topic(topic: str, config: dict[str, Any] | None = None, *, top_n: int =
         if not source_config(name, cfg).get("enabled", True):
             continue
         try:
-            items.extend(module.fetch(topic))  # type: ignore[attr-defined]
+            query = "" if topic.strip().lower() == "all" else topic
+            items.extend(module.fetch(query))  # type: ignore[attr-defined]
         except Exception as exc:  # noqa: BLE001 - sources fail gracefully
             note_skipped(name, f"source raised {exc.__class__.__name__}: {exc}")
     scored = score_items(items, cfg)

@@ -48,13 +48,23 @@ class Trend:
     gap: bool = False
 
 def load_trends(topic: str) -> list[Trend]:
-    if topic.strip().lower() == "all":
-        trends = run_digest(None)
+    cfg = get_config()
+    use_digest = cfg.get("tui_use_digest", False)
+    if topic.strip().lower() == "all" and not use_digest:
+        trends = scan_topic("all", cfg, top_n=15)
+    elif use_digest:
+        if topic.strip().lower() == "all":
+            trends = run_digest(None)
+        else:
+            category = map_category(topic)
+            if category is None:
+                return []
+            trends = run_digest(category.name)
     else:
         category = map_category(topic)
         if category is None:
             return []
-        trends = run_digest(category.name)
+        trends = scan_topic(category.name, cfg, top_n=15)
     rows = digest_items(trends)
     out: list[Trend] = []
     for e in rows:

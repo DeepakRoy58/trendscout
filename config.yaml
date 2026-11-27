@@ -1,4 +1,5 @@
 cache_ttl_seconds: 900
+tui_use_digest: false
 
 topics:
   - name: AI
