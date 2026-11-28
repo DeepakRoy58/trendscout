@@ -1,5 +1,6 @@
 <div align="center">
-  <img width="128" height="128" alt="icon-hehe" src="https://github.com/user-attachments/assets/c785f567-0cd2-40f5-bc5d-e9088225d4a5" />
+  <img width="128" height="128" alt="trend.png" src="https://github.com/user-attachments/assets/762f00ff-0f63-407f-9620-708f07272433" />
+
 
   <h1>Trendscout</h1>
   <p>a free personal trend scanner for developers and students. it shows what people are learning and writing about right now, ranks it, and suggests what you could post about.</p>
@@ -24,7 +25,8 @@
 
 $0 to run. no paid apis, no scraping, no x.com or twitter.com access. only free public rss, official apis, and your manual x analytics csv.
 
-<img width="1920" height="1080" alt="tui" src="https://github.com/user-attachments/assets/10e18fc4-7aef-4081-be5b-ce22bcc09ce6" />
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/0a129d39-fc3a-4aba-8f88-745a57b69625" />
+
 
 ## what works
 
